@@ -11,7 +11,7 @@ const modes: { mode: Mode; title: string; text: string; image?: string }[] = [
   { mode: 'flag', title: 'Vlajky', text: 'Poznej zemi podle vlajky', image: '/flags/cz.svg' },
   { mode: 'capital', title: 'Hlavní města', text: 'Najdi správné hlavní město' },
   { mode: 'map', title: 'Mapy', text: 'Poznej zemi na mapě', image: '/maps/it.svg' },
-  { mode: 'mix', title: 'Všechno dohromady', text: 'Od každého něco' },
+  { mode: 'mix', title: 'Mix otázek', text: 'Vlajky, města i mapy' },
 ]
 
 onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode)), 200))
