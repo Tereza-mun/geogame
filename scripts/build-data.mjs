@@ -1,12 +1,12 @@
 // Generates everything the game needs at runtime:
-//   src/data/countries.json, public/flags/*, public/maps/*, app icons
+//   src/data/countries.json, public/flags/*, public/maps/*, public/world.svg, app icons
 // Run with `npm run data`. The output is committed, so Netlify doesn't run this.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
-import { geoArea, geoAzimuthalEqualArea, geoCentroid, geoDistance, geoPath } from 'd3-geo'
+import { geoArea, geoAzimuthalEqualArea, geoCentroid, geoDistance, geoNaturalEarth1, geoPath } from 'd3-geo'
 import sharp from 'sharp'
 import { optimize } from 'svgo'
-import { feature, mergeArcs } from 'topojson-client'
+import { feature, merge, mergeArcs } from 'topojson-client'
 import { capitals } from './capitals-cs.mjs'
 
 const root = new URL('../', import.meta.url)
@@ -144,6 +144,21 @@ function drawMap(id, name, worlds) {
   )
 }
 
+/** Plain silhouette of the continents, used as the faint page background. */
+function drawWorld(topology) {
+  const { features } = feature(topology, topology.objects.countries)
+  const antarctica = '010'
+  const geometries = topology.objects.countries.geometries.filter((g) => g.id !== antarctica)
+  const land = merge(topology, geometries)
+  const projection = geoNaturalEarth1().fitWidth(1200, { type: 'FeatureCollection', features })
+  const path = geoPath(projection)
+  const [[x0, y0], [x1, y1]] = path.bounds(land).map((point) => point.map(Math.round))
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}">` +
+    `<path fill="${COLORS.sea}" d="${compactPath(path(land))}"/></svg>`
+  )
+}
+
 // ---------- flags ----------
 
 /** Ship whichever is smaller over the network: optimised SVG or WebP. */
@@ -203,6 +218,8 @@ await writeFile(
   new URL('src/data/countries.json', root),
   `[\n${countries.map((c) => '  ' + JSON.stringify(c)).join(',\n')}\n]\n`,
 )
+
+await writeFile(new URL('public/world.svg', root), drawWorld(await readJson('node_modules/world-atlas/countries-110m.json')))
 
 const icon = await readFile(new URL('public/icon.svg', root))
 for (const [file, size] of [['icon-192.png', 192], ['icon-512.png', 512], ['apple-touch-icon.png', 180]]) {

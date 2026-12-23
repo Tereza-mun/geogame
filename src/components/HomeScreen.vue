@@ -28,7 +28,7 @@ onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode))
       <li v-for="m in modes" :key="m.mode">
         <button
           type="button"
-          class="flex w-full items-center gap-4 rounded-2xl bg-deep-2 p-3 text-left transition active:scale-[.98] hover:bg-[#265c69]"
+          class="flex w-full items-center gap-4 rounded-2xl bg-abyss p-3 text-left transition active:scale-[.98] hover:bg-[#071a20]"
           @click="$emit('start', m.mode)"
         >
           <span class="grid h-15 w-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-sea text-deep">

@@ -4,6 +4,7 @@
   --font-sans: ui-rounded, 'SF Pro Rounded', system-ui, 'Segoe UI', Roboto, sans-serif;
   --color-deep: #12363f;
   --color-deep-2: #1d4a55;
+  --color-abyss: #0a2229;
   --color-sea: #cfe6ea;
   --color-paper: #fffdf7;
   --color-sun: #ffc84a;
@@ -16,6 +17,17 @@
     background: var(--color-deep);
     color: var(--color-paper);
     -webkit-tap-highlight-color: transparent;
+  }
+  /* Faint world map behind every screen. A fixed layer, so it stays put while scrolling. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100lvh;
+    z-index: -1;
+    background: url('/world.svg') center / cover no-repeat;
+    opacity: 0.08;
+    pointer-events: none;
   }
   button {
     cursor: pointer;
