@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: ui-rounded, 'SF Pro Rounded', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --color-deep: #12363f;
+  --color-deep-2: #1d4a55;
+  --color-sea: #cfe6ea;
+  --color-paper: #fffdf7;
+  --color-sun: #ffc84a;
+  --color-good: #1f7a4a;
+  --color-bad: #b8293d;
+}
+
+@layer base {
+  html {
+    background: var(--color-deep);
+    color: var(--color-paper);
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-sun);
+    outline-offset: 3px;
+  }
+  h1:focus,
+  h2:focus {
+    outline: none;
+  }
+}
+
+@utility screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+}
