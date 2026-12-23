@@ -33,13 +33,14 @@ onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode))
         >
           <span class="grid h-15 w-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-sea text-deep">
             <img v-if="m.image" :src="m.image" alt="" width="80" height="60" class="h-full w-full object-cover" />
-            <svg v-else-if="m.mode === 'capital'" viewBox="0 0 48 48" class="h-11" aria-hidden="true">
-              <circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="3" />
-              <path fill="#e4572e" d="m24 11 3.8 8.2 9 1.1-6.6 6.1 1.7 8.9-7.9-4.4-7.9 4.4 1.7-8.9-6.6-6.1 9-1.1z" />
+            <svg v-else-if="m.mode === 'capital'" viewBox="0 0 48 48" class="h-12" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path fill="#e4572e" d="M24 5 45 15.500H3z" />
+              <path d="M6.5 15.500v2a2 2 0 0 0 2 2h31a2 2 0 0 0 2-2v-2M11 19.500V35M17.5 19.500V35M24 19.500V35M30.5 19.500V35M37 19.500V35M6.5 38.500V37a2 2 0 0 1 2-2h31a2 2 0 0 1 2 2v1.5" />
+              <rect x="3" y="38.5" width="42" height="5" rx="1.5" />
             </svg>
             <svg v-else viewBox="0 0 48 48" class="h-11" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path stroke="currentColor" d="M6 15h7c10 0 12 18 22 18h6m-6-6 6 6-6 6" />
-              <path stroke="#e4572e" d="M6 33h7c3 0 5.500-1.700 7.500-4M27 19c2-2.300 4.500-4 8-4h6m-6-6 6 6-6 6" />
+              <path stroke="#e4572e" d="M6 33h7c3 0 5.5-1.7 7.5-4M27 19c2-2.3 4.5-4 8-4h6m-6-6 6 6-6 6" />
             </svg>
           </span>
           <span class="min-w-0 flex-1">
