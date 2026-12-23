@@ -1,0 +1,89 @@
+import { existsSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import data from '../data/countries.json'
+import { createRound } from './questions'
+import { createSession, mistakesOf, nextQuestion, scoreOf, submitAnswer } from './session'
+import type { Country, Mode } from './types'
+
+const countries: Country[] = data
+const modes: Mode[] = ['flag', 'capital', 'map', 'mix']
+
+describe('country data', () => {
+  it('has unique names and capitals, and every image exists', () => {
+    expect(countries).toHaveLength(197)
+    const capitals = countries.flatMap((c) => c.capital ?? [])
+    expect(new Set(countries.map((c) => c.name)).size).toBe(countries.length)
+    expect(new Set(capitals).size).toBe(capitals.length)
+    for (const c of countries) {
+      expect(existsSync(`public/flags/${c.flag}`), c.flag).toBe(true)
+      expect(existsSync(`public/maps/${c.code}.svg`), c.code).toBe(c.map)
+    }
+  })
+})
+
+describe('createRound', () => {
+  it.each(modes)('always makes valid questions (%s)', (mode) => {
+    for (let i = 0; i < 300; i++) {
+      const round = createRound(mode, `seed-${i}`, countries)
+      expect(round).toHaveLength(10)
+      expect(new Set(round.map((q) => q.countryCode)).size).toBe(10)
+      for (const q of round) {
+        const country = countries.find((c) => c.code === q.countryCode)!
+        expect(new Set(q.options).size).toBe(4)
+        expect(q.options[q.correctIndex]).toBe(q.type === 'capital' ? country.capital : country.name)
+      }
+    }
+  })
+
+  it('is identical for the same seed and different for another', () => {
+    expect(createRound('mix', 'a', countries)).toEqual(createRound('mix', 'a', countries))
+    expect(createRound('mix', 'a', countries)).not.toEqual(createRound('mix', 'b', countries))
+  })
+
+  it('mixes all three types', () => {
+    expect(new Set(createRound('mix', 'x', countries).map((q) => q.type)).size).toBe(3)
+  })
+
+  it('never offers near-identical flags together', () => {
+    for (let i = 0; i < 1000; i++) {
+      for (const q of createRound('flag', `f${i}`, countries)) {
+        if (q.countryCode === 'td') expect(q.options).not.toContain('Rumunsko')
+        if (q.countryCode === 'id') expect(q.options).not.toContain('Monako')
+        if (q.countryCode === 'nl') expect(q.options).not.toContain('Lucembursko')
+      }
+    }
+  })
+})
+
+describe('session', () => {
+  const start = (ids: string[]) =>
+    createSession({
+      seed: 's',
+      mode: 'mix',
+      questions: createRound('mix', 's', countries, 2),
+      players: ids.map((id) => ({ id, name: id })),
+    })
+
+  it('plays through a single-player game', () => {
+    let s = start(['a'])
+    const [first, second] = s.questions
+    s = submitAnswer(s, 'a', first!.correctIndex)
+    expect(s.phase).toBe('reveal')
+    expect(submitAnswer(s, 'a', 0)).toBe(s) // can't change the answer
+    s = nextQuestion(s)
+    s = submitAnswer(s, 'a', (second!.correctIndex + 1) % 4)
+    s = nextQuestion(s)
+    expect(s.phase).toBe('finished')
+    expect(scoreOf(s, 'a')).toBe(1)
+    expect(mistakesOf(s, 'a')).toHaveLength(1)
+  })
+
+  it('waits for every player before revealing', () => {
+    let s = start(['a', 'b'])
+    s = submitAnswer(s, 'a', 0)
+    expect(s.phase).toBe('question')
+    expect(nextQuestion(s)).toBe(s)
+    s = submitAnswer(s, 'b', 1)
+    expect(s.phase).toBe('reveal')
+  })
+})
