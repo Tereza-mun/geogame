@@ -52,7 +52,7 @@ watch(revealed, async (now) => {
 </script>
 
 <template>
-  <main class="screen h-dvh gap-3">
+  <main class="screen h-dvh gap-3 short:gap-2">
     <header class="flex items-center gap-3">
       <button type="button" class="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep-2" aria-label="Ukončit hru" @click="$emit('quit')">
         <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -63,7 +63,7 @@ watch(revealed, async (now) => {
       <span class="shrink-0 font-bold tabular-nums">{{ number }}/{{ total }}</span>
     </header>
 
-    <div class="flex flex-1 items-center justify-center sm:max-h-104" :class="question.type === 'capital' ? 'min-h-16' : 'min-h-24'">
+    <div class="flex flex-1 items-center justify-center sm:max-h-104" :class="question.type === 'capital' ? 'min-h-14' : 'min-h-20'">
       <img
         :key="question.image"
         :src="question.image"
@@ -81,11 +81,11 @@ watch(revealed, async (now) => {
       {{ PROMPTS[question.type] }}
     </h2>
 
-    <ul class="grid gap-2 sm:grid-cols-2 sm:gap-3">
+    <ul class="grid gap-2 short:gap-1.5 sm:grid-cols-2 sm:gap-3">
       <li v-for="(option, i) in question.options" :key="`${number}-${i}`">
         <button
           type="button"
-          class="flex min-h-13 w-full items-center justify-between gap-2 rounded-xl px-4 py-2 text-left text-lg font-semibold leading-tight transition sm:min-h-16"
+          class="flex min-h-13 short:min-h-11 w-full items-center justify-between gap-2 rounded-xl px-4 py-2 text-left text-lg font-semibold leading-tight transition sm:min-h-16"
           :class="OPTION_CLASS[optionState(i)]"
           :aria-disabled="revealed"
           @click="game.choose(i)"
@@ -98,7 +98,7 @@ watch(revealed, async (now) => {
     </ul>
 
     <!-- Space is always reserved so nothing jumps when the button appears. -->
-    <div class="h-14 shrink-0">
+    <div class="h-14 shrink-0 short:h-12">
       <button v-if="revealed" ref="nextButton" type="button" class="h-full w-full rounded-xl bg-sun text-lg font-bold text-deep transition active:scale-[.98]" @click="game.next()">
         {{ number === total ? 'Zobrazit výsledek' : 'Další otázka' }}
       </button>

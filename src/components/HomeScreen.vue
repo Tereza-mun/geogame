@@ -18,7 +18,7 @@ onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode))
 </script>
 
 <template>
-  <main class="screen justify-center gap-8">
+  <main class="screen justify-center gap-8 short:gap-4">
     <header>
       <h1 class="text-5xl font-extrabold tracking-tight">Zeměkvíz</h1>
       <p class="mt-2 text-lg text-sea">{{ QUESTIONS_PER_ROUND }} otázek. Kolik jich dáš?</p>

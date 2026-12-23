@@ -12,6 +12,9 @@
   --color-bad: #b8293d;
 }
 
+/* Phones with little height, e.g. iPhone SE with the browser bars showing. */
+@custom-variant short (@media (max-height: 620px));
+
 @layer base {
   html {
     background: var(--color-deep);
