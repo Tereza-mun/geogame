@@ -137,35 +137,37 @@ onMounted(() =>
           v-for="item in collections"
           :key="item.id"
           type="button"
-          class="flex min-w-0 flex-1 flex-col items-center gap-1 overflow-hidden rounded-2xl bg-sun px-0.5 py-2.5 text-center text-deep transition active:scale-[.98] short:py-2 md:gap-1.5 md:px-2 md:py-3"
+          class="grid min-w-0 flex-1 grid-rows-[2.25rem_1rem_1rem] items-center justify-items-center gap-1 overflow-hidden rounded-2xl bg-sun px-0.5 py-2.5 text-center text-deep transition active:scale-[.98] short:grid-rows-[2rem_1rem_1rem] short:py-2 md:gap-1.5 md:px-2 md:py-3"
           :aria-label="`${item.title}, ${item.done} z ${item.needed}`"
           @click="$emit('collection', item.id)"
         >
-          <svg v-if="item.id === 'countries'" viewBox="0 0 48 48" class="h-8 w-8 shrink-0 short:h-7 short:w-7" fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M6 34.5 16 30l8 4.5 8-4.5 10 4.5" />
-            <path d="M6 34.5V39l10-4.5 8 4.5 8-4.5 10 4.5V39" />
-            <path fill="#e4572e" d="M24 28.5c-6.2-7.2-9-11.2-9-15.2a9 9 0 0 1 18 0c0 4-2.8 8-9 15.2z" />
-            <circle cx="24" cy="13.2" r="3.1" fill="#fffdf7" stroke="none" />
-          </svg>
-          <svg v-else-if="item.id === 'flag'" viewBox="0 0 48 48" class="h-8 w-8 shrink-0 short:h-7 short:w-7" aria-hidden="true">
-            <path fill="#fffdf7" d="M12 11c5.5-3.6 11.5.6 17.5-1.2C34 8.4 38 6.6 42 8.2v17.2c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />
-            <path fill="#e4572e" d="M12 19.6c5.5-3.2 11.5.8 17.5-.8C34 17.6 38 16 42 17.4v8c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />
-            <path fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M12 11c5.5-3.6 11.5.6 17.5-1.2C34 8.4 38 6.6 42 8.2v17.2c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2" />
-            <path fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" d="M12 7.5v33" />
-          </svg>
-          <svg v-else-if="item.id === 'capital'" viewBox="0 0 48 48" class="h-8 w-8 shrink-0 short:h-7 short:w-7" fill="none" stroke="#12363f" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path fill="#e4572e" d="M24 5 45 15.5H3z" />
-            <path d="M6.5 15.5v2a2 2 0 0 0 2 2h31a2 2 0 0 0 2-2v-2M11 19.5V35M17.5 19.5V35M24 19.5V35M30.5 19.5V35M37 19.5V35M6.5 38.5V37a2 2 0 0 1 2-2h31a2 2 0 0 1 2 2v1.5" />
-            <rect x="3" y="38.5" width="42" height="5" rx="1.5" />
-          </svg>
-          <CurrencyIcon v-else-if="item.id === 'currency'" icon-class="h-9 w-8 shrink-0 short:h-8 short:w-7" />
-          <svg v-else viewBox="0 0 48 48" class="h-8 w-8 shrink-0 short:h-7 short:w-7" fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="24" cy="24" r="16" />
-            <path d="M8.5 24h31M24 8.5c4.2 4.4 6.4 9.6 6.4 15.5S28.2 35.1 24 39.5C19.8 35.1 17.6 29.9 17.6 24S19.8 12.9 24 8.5" />
-            <path fill="#e4572e" stroke="none" d="M18.2 16.2c2.4-1.1 4.2.2 5.4 1.8 1.4-2.2 3.8-2.6 5.6-1.2 1.2 2.4-.2 4.2-1.8 5.2-2.2.6-4.4-.4-5.8-1.8-1.6.8-3.2.2-3.4-1.6.2-1.2.8-1.8 0-2.4z" />
-          </svg>
-          <span class="w-full text-center text-[clamp(0.5rem,2.7vw,0.875rem)] font-extrabold leading-tight">{{ item.title }}</span>
-          <span class="text-[10px] font-bold tabular-nums md:text-xs">{{ item.done }}/{{ item.needed }}</span>
+          <span class="grid h-full w-full place-items-center">
+            <svg v-if="item.id === 'countries'" viewBox="0 0 48 48" class="h-8 w-8 shrink-0 short:h-7 short:w-7" fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 34.5 16 30l8 4.5 8-4.5 10 4.5" />
+              <path d="M6 34.5V39l10-4.5 8 4.5 8-4.5 10 4.5V39" />
+              <path fill="#e4572e" d="M24 28.5c-6.2-7.2-9-11.2-9-15.2a9 9 0 0 1 18 0c0 4-2.8 8-9 15.2z" />
+              <circle cx="24" cy="13.2" r="3.1" fill="#fffdf7" stroke="none" />
+            </svg>
+            <svg v-else-if="item.id === 'flag'" viewBox="0 0 48 48" class="h-8 w-8 shrink-0 short:h-7 short:w-7" aria-hidden="true">
+              <path fill="#fffdf7" d="M12 11c5.5-3.6 11.5.6 17.5-1.2C34 8.4 38 6.6 42 8.2v17.2c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />
+              <path fill="#e4572e" d="M12 19.6c5.5-3.2 11.5.8 17.5-.8C34 17.6 38 16 42 17.4v8c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />
+              <path fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M12 11c5.5-3.6 11.5.6 17.5-1.2C34 8.4 38 6.6 42 8.2v17.2c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2" />
+              <path fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" d="M12 7.5v33" />
+            </svg>
+            <svg v-else-if="item.id === 'capital'" viewBox="0 0 48 48" class="h-8 w-8 shrink-0 short:h-7 short:w-7" fill="none" stroke="#12363f" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path fill="#e4572e" d="M24 5 45 15.5H3z" />
+              <path d="M6.5 15.5v2a2 2 0 0 0 2 2h31a2 2 0 0 0 2-2v-2M11 19.5V35M17.5 19.5V35M24 19.5V35M30.5 19.5V35M37 19.5V35M6.5 38.5V37a2 2 0 0 1 2-2h31a2 2 0 0 1 2 2v1.5" />
+              <rect x="3" y="38.5" width="42" height="5" rx="1.5" />
+            </svg>
+            <CurrencyIcon v-else-if="item.id === 'currency'" icon-class="h-9 w-8 shrink-0 short:h-8 short:w-7" />
+            <svg v-else viewBox="0 0 48 48" class="h-8 w-8 shrink-0 short:h-7 short:w-7" fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="24" cy="24" r="16" />
+              <path d="M8.5 24h31M24 8.5c4.2 4.4 6.4 9.6 6.4 15.5S28.2 35.1 24 39.5C19.8 35.1 17.6 29.9 17.6 24S19.8 12.9 24 8.5" />
+              <path fill="#e4572e" stroke="none" d="M18.2 16.2c2.4-1.1 4.2.2 5.4 1.8 1.4-2.2 3.8-2.6 5.6-1.2 1.2 2.4-.2 4.2-1.8 5.2-2.2.6-4.4-.4-5.8-1.8-1.6.8-3.2.2-3.4-1.6.2-1.2.8-1.8 0-2.4z" />
+            </svg>
+          </span>
+          <span class="flex h-full w-full items-center justify-center text-[clamp(0.5rem,2.7vw,0.875rem)] font-extrabold leading-none">{{ item.title }}</span>
+          <span class="flex h-full items-center text-[10px] font-bold tabular-nums leading-none md:text-xs">{{ item.done }}/{{ item.needed }}</span>
         </button>
       </div>
     </section>
