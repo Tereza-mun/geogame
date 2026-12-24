@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { continentProgress, countriesForTheme, isCollected, isContinentCollected, isKnown, skillsFor, type CollectionTheme } from '../game/collection'
+import { continentProgress, countriesForTheme, isCollected, isContinentCollected, isKnown, skillsFor, topicProgress, type CollectionTheme } from '../game/collection'
 import { CONTINENTS, continentName, countriesOn } from '../game/continents'
 import type { Continent, Country, QuestionType } from '../game/types'
 import { useGameStore } from '../stores/game'
@@ -97,6 +97,10 @@ function colorClip(country: Country) {
 }
 
 function cardLabel(country: Country) {
+  if (props.theme === 'continent' && !knownInTheme(country)) {
+    const progress = topicProgress(game.collection, country)
+    return `${country.name}, ${progress.done} ze ${progress.needed}`
+  }
   return `${country.name}, ${knownInTheme(country) ? 'poznáno' : 'ještě neuhodnuto'}`
 }
 
@@ -265,32 +269,46 @@ watch(selected, async (country) => {
             />
           </span>
           <span class="mt-1 block truncate text-sm font-bold" :title="c.name">{{ c.name }}</span>
-          <span v-if="theme === 'capital' && knownInTheme(c)" class="block truncate text-xs text-sea">{{ c.capital }}</span>
-          <span v-if="theme === 'currency' && knownInTheme(c)" class="block truncate text-xs text-sea">{{ c.currency }}</span>
-          <svg
-            v-if="knownInTheme(c)"
-            viewBox="0 0 24 24"
-            class="mx-auto mt-1 size-5 text-[#3dbe74]"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.75"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m5 13 5 5L20 7" />
-          </svg>
-          <svg
-            v-else
-            viewBox="0 0 24 24"
-            class="mx-auto mt-1 size-5 text-sea/45"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.25"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="8" />
-          </svg>
+          <span class="mt-1 flex h-5 items-center justify-center gap-1">
+            <svg
+              v-if="knownInTheme(c)"
+              viewBox="0 0 24 24"
+              class="size-5 shrink-0 text-[#3dbe74]"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m5 13 5 5L20 7" />
+            </svg>
+            <span
+              v-else-if="theme === 'continent'"
+              class="text-xs font-bold tabular-nums text-sea"
+            >{{ topicProgress(game.collection, c).done }}/{{ topicProgress(game.collection, c).needed }}</span>
+            <svg
+              v-else
+              viewBox="0 0 24 24"
+              class="size-5 shrink-0 text-sea/45"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.25"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="8" />
+            </svg>
+            <span
+              v-if="theme === 'capital' && knownInTheme(c)"
+              class="min-w-0 truncate text-xs text-sea"
+              :title="c.capital ?? undefined"
+            >{{ c.capital }}</span>
+            <span
+              v-else-if="theme === 'currency' && knownInTheme(c)"
+              class="min-w-0 truncate text-xs text-sea"
+              :title="c.currency"
+            >{{ c.currency }}</span>
+          </span>
         </button>
       </li>
     </ul>
