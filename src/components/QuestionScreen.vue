@@ -76,9 +76,18 @@ watch(revealed, async (now) => {
       />
     </div>
 
-    <h2 ref="heading" tabindex="-1" class="text-center text-xl font-bold leading-tight text-balance">
-      <span v-if="question.type === 'capital'" class="block font-extrabold" :class="question.countryName.length > 18 ? 'text-2xl' : 'text-3xl'">{{ question.countryName }}</span>
+    <h2
+      ref="heading"
+      tabindex="-1"
+      class="text-center font-bold leading-tight text-balance"
+      :class="question.type === 'capital' ? 'text-3xl short:text-2xl' : 'text-xl'"
+    >
       {{ PROMPTS[question.type] }}
+      <span
+        v-if="question.type === 'capital'"
+        class="mt-1 block font-extrabold"
+        :class="question.countryName.length > 18 ? 'text-xl short:text-lg' : 'text-2xl short:text-xl'"
+      >{{ question.countryName }}</span>
     </h2>
 
     <ul class="grid gap-2 short:gap-1.5 sm:grid-cols-2 sm:gap-3">
