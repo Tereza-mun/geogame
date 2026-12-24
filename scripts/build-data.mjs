@@ -9,6 +9,7 @@ import { optimize } from 'svgo'
 import { feature, merge, mergeArcs } from 'topojson-client'
 import { capitals } from './capitals-cs.mjs'
 import { currencies, currencyQuiz } from './currencies-cs.mjs'
+import { neighborCodes } from './neighbor-borders.mjs'
 
 const root = new URL('../', import.meta.url)
 const readJson = async (path) => JSON.parse(await readFile(new URL(path, root), 'utf8'))
@@ -226,13 +227,7 @@ for (const c of selected) {
     subregion: c.subregion,
     flag: `${code}.${flag.ext}`,
     map: Boolean(map),
-    neighbors:
-      c.cca2 === 'LK'
-        ? []
-        : (c.borders ?? [])
-            .map((code) => by3.get(code)?.cca2.toLowerCase())
-            .filter((code) => code && quizCodes.has(code) && code !== 'lk')
-            .sort(),
+    neighbors: neighborCodes(c, by3, quizCodes),
   })
 }
 countries.sort((a, b) => a.code.localeCompare(b.code))

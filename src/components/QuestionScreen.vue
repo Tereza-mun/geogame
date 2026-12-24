@@ -70,7 +70,7 @@ function optionState(index: number) {
 }
 const OPTION_CLASS = {
   idle: 'bg-paper text-deep hover:bg-sea active:scale-[.98]',
-  picked: 'bg-sea text-deep ring-2 ring-sun',
+  picked: 'bg-sun text-deep',
   correct: 'bg-good text-white',
   wrong: 'bg-bad text-white',
   dimmed: 'bg-deep-2 text-sea',
@@ -242,7 +242,8 @@ watch(
           @click="chooseOption(i)"
         >
           {{ option }}
-          <svg v-if="optionState(i) === 'correct'" viewBox="0 0 24 24" class="size-6 shrink-0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Správná odpověď"><path d="m5 13 5 5L20 7" /></svg>
+          <svg v-if="optionState(i) === 'picked'" viewBox="0 0 24 24" class="size-6 shrink-0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Vybráno"><path d="m5 13 5 5L20 7" /></svg>
+          <svg v-else-if="optionState(i) === 'correct'" viewBox="0 0 24 24" class="size-6 shrink-0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Správná odpověď"><path d="m5 13 5 5L20 7" /></svg>
           <svg v-else-if="optionState(i) === 'wrong'" viewBox="0 0 24 24" class="size-6 shrink-0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" role="img" aria-label="Tvoje odpověď, špatně"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
       </li>

@@ -7,6 +7,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { geoArea, geoAzimuthalEqualArea, geoCentroid, geoDistance, geoPath } from 'd3-geo'
 import { optimize } from 'svgo'
 import { feature, mergeArcs } from 'topojson-client'
+import { neighborCodes } from './neighbor-borders.mjs'
 
 const root = new URL('../', import.meta.url)
 const readJson = async (path) => JSON.parse(await readFile(new URL(path, root), 'utf8'))
@@ -75,6 +76,22 @@ function mainland(country) {
   const reach = Math.max(3 / DEG, radius * 2.2)
   const kept = polygons.filter((x) => x.area > largest.area * 0.01 && geoDistance(x.centre, largest.centre) < reach)
   return { type: 'MultiPolygon', coordinates: kept.map((x) => x.p.coordinates) }
+}
+
+/** A split country is drawn around the piece that actually meets the question country. */
+function landFacing(country, targetLand) {
+  // Only Malaysia is split widely enough that the usual largest piece can be the wrong side of the map.
+  if (country.properties?.name !== 'Malaysia') return mainland(country)
+  const main = mainland(country)
+  const targetCentre = geoCentroid(targetLand)
+  const mainDist = geoDistance(geoCentroid(main), targetCentre)
+  const polygons = (country.geometry.type === 'Polygon' ? [country.geometry.coordinates] : country.geometry.coordinates)
+    .map((c) => ({ type: 'Polygon', coordinates: c }))
+    .map((p) => ({ p, area: geoArea(p), centre: geoCentroid(p) }))
+  const largestArea = Math.max(...polygons.map((x) => x.area))
+  const closer = polygons.filter((x) => x.area > largestArea * 0.01 && geoDistance(x.centre, targetCentre) < mainDist - 0.02)
+  if (!closer.length) return main
+  return { type: 'MultiPolygon', coordinates: closer.map((x) => x.p.coordinates) }
 }
 
 function compactPath(d) {
@@ -179,9 +196,12 @@ function drawNeighborMap(target, neighbors, worlds, labels = true) {
   const detailed = find(target)
   if (!detailed) return null
 
+  const targetLand = mainland(detailed)
   const focus = [target, ...neighbors].map((country) => {
     const found = find(country)
-    return found ? { type: 'Feature', geometry: mainland(found), properties: {} } : null
+    if (!found) return null
+    const geometry = country.code === target.code ? targetLand : landFacing(found, targetLand)
+    return { type: 'Feature', geometry, properties: {} }
   }).filter(Boolean)
   if (!focus.length) return null
 
@@ -211,7 +231,7 @@ function drawNeighborMap(target, neighbors, worlds, labels = true) {
   const placed = labels ? placeLabels([target, ...neighbors].flatMap((country) => {
     const found = find(country)
     if (!found) return []
-    const land = mainland(found)
+    const land = country.code === target.code ? mainland(found) : landFacing(found, mainland(detailed))
     const [x, y] = path.centroid(land)
     if (!Number.isFinite(x) || !Number.isFinite(y)) return []
     const [[a0, b0], [a1, b1]] = path.bounds(land)
@@ -252,11 +272,7 @@ const quizCodes = new Set(countries.map((country) => country.code))
 
 for (const country of countries) {
   const source = by2.get(country.code)
-  const neighbors = (source?.borders ?? [])
-    .map((code) => by3.get(code)?.cca2.toLowerCase())
-    .filter((code) => code && quizCodes.has(code) && code !== 'lk' && country.code !== 'lk')
-    .sort()
-  country.neighbors = neighbors
+  country.neighbors = source ? neighborCodes(source, by3, quizCodes) : []
 }
 
 const worlds = {
