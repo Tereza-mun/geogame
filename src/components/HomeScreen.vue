@@ -8,7 +8,7 @@ defineEmits<{ start: [mode: Mode]; collection: [] }>()
 const game = useGameStore()
 
 const modes: { mode: Mode; title: string; text: string; image?: string }[] = [
-  { mode: 'flag', title: 'Vlajky', text: 'Poznej zemi podle vlajky', image: '/flags/cz.svg' },
+  { mode: 'flag', title: 'Vlajky', text: 'Poznej zemi podle vlajky' },
   { mode: 'capital', title: 'Hlavní města', text: 'Najdi správné hlavní město' },
   { mode: 'map', title: 'Mapy', text: 'Poznej zemi na mapě', image: '/maps/it.svg' },
   { mode: 'mix', title: 'Mix otázek', text: 'Vlajky, města i mapy' },
@@ -47,6 +47,12 @@ onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode))
         >
           <span class="grid h-15 w-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-sea text-deep short:h-12 short:w-16">
             <img v-if="m.image" :src="m.image" alt="" width="80" height="60" class="h-full w-full object-cover" />
+            <svg v-else-if="m.mode === 'flag'" viewBox="0 0 48 48" class="h-12" aria-hidden="true">
+              <path fill="#fffdf7" d="M12 11c5.5-3.6 11.5.6 17.5-1.2C34 8.4 38 6.6 42 8.2v17.2c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />
+              <path fill="#e4572e" d="M12 19.6c5.5-3.2 11.5.8 17.5-.8C34 17.6 38 16 42 17.4v8c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />
+              <path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M12 11c5.5-3.6 11.5.6 17.5-1.2C34 8.4 38 6.6 42 8.2v17.2c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2" />
+              <path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="M12 7.5v33" />
+            </svg>
             <svg v-else-if="m.mode === 'capital'" viewBox="0 0 48 48" class="h-12" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path fill="#e4572e" d="M24 5 45 15.5H3z" />
               <path d="M6.5 15.5v2a2 2 0 0 0 2 2h31a2 2 0 0 0 2-2v-2M11 19.5V35M17.5 19.5V35M24 19.5V35M30.5 19.5V35M37 19.5V35M6.5 38.5V37a2 2 0 0 1 2-2h31a2 2 0 0 1 2 2v1.5" />
