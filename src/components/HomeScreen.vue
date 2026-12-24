@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
+import AvatarIcon from './AvatarIcon.vue'
 import CurrencyIcon from './CurrencyIcon.vue'
 import QuizIcon from './QuizIcon.vue'
 import type { CollectionTheme } from '../game/collection'
 import type { Mode } from '../game/types'
+import type { Profile } from '../lib/profile'
 import { useGameStore } from '../stores/game'
 
+defineProps<{ profile: Profile }>()
 defineEmits<{ start: [mode: Mode]; collection: [theme: CollectionTheme]; continents: [] }>()
 const game = useGameStore()
 
@@ -62,8 +65,12 @@ onMounted(() =>
 
 <template>
   <main class="screen home gap-3 short:gap-2 land:gap-1 md:justify-center md:gap-5">
-    <header class="shrink-0">
+    <header class="flex shrink-0 items-center justify-between gap-3">
       <h1 class="text-4xl font-extrabold tracking-tight short:text-3xl land:text-3xl md:text-5xl">Zeměkvíz</h1>
+      <p class="flex min-w-0 max-w-[45%] items-center gap-2">
+        <AvatarIcon :avatar="profile.avatar" icon-class="size-8 shrink-0 md:size-10" />
+        <span class="truncate text-sm font-extrabold md:text-base">{{ profile.name }}</span>
+      </p>
     </header>
 
     <div class="flex min-h-0 flex-col gap-4 overflow-y-auto land:grid land:min-h-0 land:flex-1 land:grid-cols-[minmax(0,1.35fr)_minmax(16rem,0.9fr)] land:gap-3 land:overflow-hidden md:overflow-visible short:gap-3">

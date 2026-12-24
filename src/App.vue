@@ -6,13 +6,16 @@ import HomeScreen from './components/HomeScreen.vue'
 import LengthScreen from './components/LengthScreen.vue'
 import QuestionScreen from './components/QuestionScreen.vue'
 import ResultScreen from './components/ResultScreen.vue'
+import WelcomeScreen from './components/WelcomeScreen.vue'
 import { isCollectionTheme, type CollectionTheme } from './game/collection'
 import { isContinent } from './game/continents'
 import type { Continent, Mode } from './game/types'
+import { loadProfile, saveProfile, type Profile } from './lib/profile'
 import type { RoundLength } from './lib/roundLength'
 import { useGameStore } from './stores/game'
 
 const game = useGameStore()
+const profile = ref<Profile | null>(loadProfile())
 const showCollection = ref(false)
 const showContinents = ref(false)
 const collectionTheme = ref<CollectionTheme>('countries')
@@ -25,6 +28,10 @@ function isMode(value: unknown): value is Mode {
 }
 
 // Make the phone's back button return to the start screen instead of leaving the game.
+function saveWelcome(next: Profile) {
+  saveProfile(next)
+  profile.value = next
+}
 function askLength(mode: Mode, continent?: Continent) {
   pending.value = { mode, continent }
   history.pushState({ lengthPick: true, mode, continent }, '')
@@ -98,8 +105,9 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
 </script>
 
 <template>
+  <WelcomeScreen v-if="!profile" @done="saveWelcome" />
   <CollectionScreen
-    v-if="showCollection"
+    v-else-if="showCollection"
     :theme="collectionTheme"
     :continent="collectionContinent"
     @home="goHome"
@@ -113,7 +121,7 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
     @pick="startWithLength"
   />
   <ContinentScreen v-else-if="showContinents && !game.session" @home="goHome" @pick="startContinent" />
-  <HomeScreen v-else-if="!game.session" @start="start" @collection="openCollection" @continents="openContinents" />
+  <HomeScreen v-else-if="!game.session" :profile="profile!" @start="start" @collection="openCollection" @continents="openContinents" />
   <ResultScreen v-else-if="game.session.phase === 'finished'" @home="leaveResults" />
   <QuestionScreen v-else @quit="goHome" />
 </template>
