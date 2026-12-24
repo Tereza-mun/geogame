@@ -17,8 +17,8 @@ const isCorrect = computed(() => game.answer === question.value.correctIndex)
 const PROMPTS: Record<QuestionType, string> = {
   flag: 'Které zemi patří tato vlajka?',
   map: 'Která země je na mapě vyznačená?',
-  capital: 'Jaké je hlavní město?',
-  currency: 'Jaká je měna?',
+  capital: 'Jaké je hlavní město této země:',
+  currency: 'Jaká je měna této země:',
 }
 const IMAGE_ALT: Record<QuestionType, string> = {
   flag: 'Vlajka hádané země',
@@ -66,7 +66,20 @@ watch(revealed, async (now) => {
       <span class="shrink-0 font-bold tabular-nums">{{ number }}/{{ total }}</span>
     </header>
 
-    <div class="flex flex-1 items-center justify-center sm:max-h-104" :class="named ? 'min-h-14' : 'min-h-20'">
+    <h2
+      v-if="named"
+      ref="heading"
+      tabindex="-1"
+      class="pt-1 text-center text-3xl font-bold leading-tight text-balance short:text-2xl"
+    >
+      {{ PROMPTS[question.type] }}
+      <span class="sr-only">{{ question.countryName }}</span>
+    </h2>
+
+    <div
+      class="flex items-center justify-center"
+      :class="named ? 'shrink-0 py-1' : 'min-h-20 flex-1 sm:max-h-104'"
+    >
       <img
         :key="question.image"
         :src="question.image"
@@ -74,26 +87,27 @@ watch(revealed, async (now) => {
         width="640"
         height="480"
         fetchpriority="high"
-        class="aspect-4/3 h-auto max-h-full w-auto max-w-full rounded-xl"
-        :class="named && 'max-h-[70%]!'"
+        class="aspect-4/3 rounded-xl"
+        :class="named ? 'h-20 w-auto short:h-16 sm:h-24' : 'h-auto max-h-full w-auto max-w-full'"
       />
     </div>
 
+    <p
+      v-if="named"
+      class="text-center font-extrabold leading-tight text-balance"
+      :class="question.countryName.length > 18 ? 'text-xl short:text-lg' : 'text-2xl short:text-xl'"
+    >{{ question.countryName }}</p>
+
     <h2
+      v-if="!named"
       ref="heading"
       tabindex="-1"
-      class="text-center font-bold leading-tight text-balance"
-      :class="named ? 'text-3xl short:text-2xl' : 'text-xl'"
+      class="text-center text-xl font-bold leading-tight text-balance"
     >
       {{ PROMPTS[question.type] }}
-      <span
-        v-if="named"
-        class="mt-1 block font-extrabold"
-        :class="question.countryName.length > 18 ? 'text-xl short:text-lg' : 'text-2xl short:text-xl'"
-      >{{ question.countryName }}</span>
     </h2>
 
-    <ul class="grid gap-2 short:gap-1.5 sm:grid-cols-2 sm:gap-3">
+    <ul class="grid gap-2 short:gap-1.5 sm:grid-cols-2 sm:gap-3" :class="named && 'mt-2'">
       <li v-for="(option, i) in question.options" :key="`${number}-${i}`">
         <button
           type="button"
