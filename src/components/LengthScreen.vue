@@ -50,8 +50,8 @@ onMounted(() => {
       </button>
     </div>
 
-    <p v-if="mode === 'neighbors'" class="text-sea">
-      Tento kvíz je jiný než ostatní. Správně může být víc zemí najednou. Aspoň jedna odpověď je správně a správných může být i několik. Označ všechny sousedy a potom klepni na Potvrdit.
+    <p v-if="mode === 'neighbors'" class="rounded-2xl bg-abyss px-4 py-3.5 text-paper">
+      Tento kvíz je trochu jiný než ostatní. Správně může být více zemí najednou. Vždy je alespoň jedna odpověď správně. Označ všechny sousední země a potom klepni na Potvrdit.
     </p>
   </main>
 </template>
