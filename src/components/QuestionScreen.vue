@@ -151,10 +151,10 @@ watch(
       v-if="neighbors"
       ref="heading"
       tabindex="-1"
-      class="flex w-full items-center justify-between gap-2 pt-1 leading-tight land:pt-0"
+      class="flex w-full items-center justify-start gap-2 pt-1 leading-tight land:pt-0"
     >
       <span class="shrink-0 text-base font-bold md:text-2xl">{{ PROMPTS.neighbors }}</span>
-      <span class="flex min-w-0 items-center justify-end gap-1.5">
+      <span class="flex min-w-0 items-center gap-1.5">
         <img
           :src="question.image"
           alt=""
@@ -163,7 +163,7 @@ watch(
           class="h-6 w-auto shrink-0 rounded-sm"
         />
         <span
-          class="text-right font-extrabold"
+          class="font-extrabold"
           :class="question.countryName.length > 16 ? 'text-base md:text-2xl' : 'text-lg md:text-2xl'"
         >{{ question.countryName }}</span>
       </span>

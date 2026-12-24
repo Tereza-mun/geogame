@@ -1,6 +1,6 @@
 // Adds land-neighbor lists to countries.json and draws two maps for each
-// country that has at least one neighbor in the quiz: a blind map for the
-// question, and a labeled map for the answer. Sri Lanka stays out:
+// country that has at least one neighbor in the quiz: a blind outline map
+// for the question, and a labeled map for the answer. Sri Lanka stays out:
 // the source data treats its sea gap with India as a border.
 // Run with `node scripts/build-neighbors.mjs`. Does not regenerate flags or quiz maps.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
@@ -204,7 +204,7 @@ function drawNeighborMap(target, neighbors, worlds, labels = true) {
   const shape = compactPath(path(detailed))
   const [[x0, y0], [x1, y1]] = path.bounds(mainland(detailed))
   const size = Math.max(x1 - x0, y1 - y0)
-  const ring = size < 54
+  const ring = labels && size < 54
     ? `<circle cx="${Math.round((x0 + x1) / 2)}" cy="${Math.round((y0 + y1) / 2)}" r="${Math.round(size / 2 + 18)}" fill="none" stroke="${COLORS.target}" stroke-width="4"/>`
     : ''
 
@@ -215,7 +215,7 @@ function drawNeighborMap(target, neighbors, worlds, labels = true) {
     const [x, y] = path.centroid(land)
     if (!Number.isFinite(x) || !Number.isFinite(y)) return []
     const [[a0, b0], [a1, b1]] = path.bounds(land)
-    return [{ name: country.name, x, y, area: Math.max(1, (a1 - a0) * (b1 - b0)) }]
+    return [{ name: country.code === 'cd' ? 'DR Kongo' : country.name, x, y, area: Math.max(1, (a1 - a0) * (b1 - b0)) }]
   })) : []
 
   const text = placed.map((label) => {
@@ -228,12 +228,15 @@ function drawNeighborMap(target, neighbors, worlds, labels = true) {
     return `${leader}<text text-anchor="middle" font-family="ui-rounded, system-ui, sans-serif" font-size="${label.size}" font-weight="800" fill="${COLORS.ink}" stroke="${COLORS.halo}" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${tspans}</text>`
   }).join('')
 
+  const land = labels
+    ? `<path fill="${COLORS.land}" stroke="${COLORS.border}" stroke-width="1.2" stroke-linejoin="round" d="${others.join('')}"/>` +
+      `<path fill="${COLORS.neighbor}" stroke="${COLORS.neighborBorder}" stroke-width="1.4" stroke-linejoin="round" d="${neighborPaths.join('')}"/>` +
+      `<path fill="${COLORS.target}" stroke="${COLORS.targetBorder}" stroke-width="1.6" stroke-linejoin="round" d="${shape}"/>`
+    : `<path fill="${COLORS.land}" stroke="${COLORS.border}" stroke-width="1.4" stroke-linejoin="round" d="${[...others, ...neighborPaths, shape].join('')}"/>`
   const svg = (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
     `<path fill="${COLORS.sea}" d="M0 0h${W}v${H}H0z"/>` +
-    `<path fill="${COLORS.land}" stroke="${COLORS.border}" stroke-width="1.2" stroke-linejoin="round" d="${others.join('')}"/>` +
-    `<path fill="${COLORS.neighbor}" stroke="${COLORS.neighborBorder}" stroke-width="1.4" stroke-linejoin="round" d="${neighborPaths.join('')}"/>` +
-    `<path fill="${COLORS.target}" stroke="${COLORS.targetBorder}" stroke-width="1.6" stroke-linejoin="round" d="${shape}"/>` +
+    land +
     ring +
     text +
     `</svg>`

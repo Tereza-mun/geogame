@@ -49,5 +49,9 @@ onMounted(() => {
         {{ n }} otázek
       </button>
     </div>
+
+    <p v-if="mode === 'neighbors'" class="text-sea">
+      Tento kvíz je jiný než ostatní. Správně může být víc zemí najednou. Aspoň jedna odpověď je správně a správných může být i několik. Označ všechny sousedy a potom klepni na Potvrdit.
+    </p>
   </main>
 </template>

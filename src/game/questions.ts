@@ -48,6 +48,11 @@ function answerLabel(country: Country, type: QuestionType) {
   return country.name
 }
 
+/** Shorter label so the neighbour header and answer buttons stay readable. */
+export function neighborLabel(country: Country) {
+  return country.code === 'cd' ? 'DR Kongo' : country.name
+}
+
 /** Two neighbours from the same part of the world, one from the wider region. */
 function pickWrongCountries(target: Country, pool: Country[], type: QuestionType, random: Random): Country[] {
   const candidates = shuffle(
@@ -94,8 +99,8 @@ function createNeighborQuestion(target: Country, countries: Country[], random: R
   return {
     type: 'neighbors',
     countryCode: target.code,
-    countryName: target.name,
-    options: options.map((country) => country.name),
+    countryName: neighborLabel(target),
+    options: options.map((country) => neighborLabel(country)),
     correctIndex: options.findIndex((country) => target.neighbors.includes(country.code)),
     correctMask,
     image: `/flags/${target.flag}`,

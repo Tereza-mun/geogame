@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import data from '../data/countries.json'
 import { CONTINENTS, countriesOn } from './continents'
-import { createRound } from './questions'
+import { createRound, neighborLabel } from './questions'
 import { createSession, mistakesOf, nextQuestion, scoreOf, submitAnswer } from './session'
 import type { Continent, Country, Mode, QuestionType } from './types'
 
@@ -176,7 +176,8 @@ describe('createRound', () => {
         expect(country.neighbors.length).toBeGreaterThan(0)
         expect(q.countryCode).not.toBe('lk')
         expect(new Set(q.options).size).toBe(4)
-        expect(q.options).not.toContain(country.name)
+        expect(q.countryName).toBe(neighborLabel(country))
+        expect(q.options).not.toContain(neighborLabel(country))
         const correct = q.options.filter((_, index) => ((q.correctMask ?? 0) & (1 << index)) !== 0)
         const wrong = q.options.filter((_, index) => ((q.correctMask ?? 0) & (1 << index)) === 0)
         expect(correct.length).toBeGreaterThan(0)
@@ -185,11 +186,11 @@ describe('createRound', () => {
         else expect(correct.length).toBe(1)
         expect(wrong.length).toBeGreaterThan(0)
         for (const name of correct) {
-          const neighbor = countries.find((item) => item.name === name)!
+          const neighbor = countries.find((item) => neighborLabel(item) === name)!
           expect(country.neighbors).toContain(neighbor.code)
         }
         for (const name of wrong) {
-          const other = countries.find((item) => item.name === name)!
+          const other = countries.find((item) => neighborLabel(item) === name)!
           expect(country.neighbors).not.toContain(other.code)
         }
       }

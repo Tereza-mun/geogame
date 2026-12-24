@@ -14,8 +14,6 @@ const continents = computed(() =>
     return {
       ...continent,
       count,
-      questions: game.length,
-      best: game.bestFor('continent', continent.id),
     }
   }),
 )
@@ -50,12 +48,6 @@ onMounted(() => {
           <span class="min-w-0 flex-1">
             <span class="block text-lg font-bold leading-tight">{{ continent.name }}</span>
             <span class="block text-sea">{{ continent.count }} zemí</span>
-          </span>
-          <span class="w-16 shrink-0 text-right text-sm leading-tight text-sea">
-            <template v-if="continent.best">
-              Rekord
-              <b class="block text-base text-sun">{{ continent.best }}/{{ continent.questions }}</b>
-            </template>
           </span>
         </button>
       </li>
