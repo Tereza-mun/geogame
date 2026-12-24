@@ -14,6 +14,8 @@
 
 /* Phones with little height, e.g. iPhone SE with the browser bars showing. */
 @custom-variant short (@media (max-height: 620px));
+/* Phones turned sideways: wide, but little height. */
+@custom-variant land (@media (orientation: landscape) and (max-height: 520px));
 
 @layer base {
   html {
@@ -54,6 +56,13 @@
   max-width: 36rem;
   margin-inline: auto;
   padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .home {
+    max-width: 64rem;
+    padding: max(0.5rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.5rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  }
 }
 
 /* The start screen fills the viewport, with padding kept inside and no page scroll. */
