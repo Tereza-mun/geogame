@@ -33,6 +33,7 @@ export const useGameStore = defineStore('game', () => {
   const mistakes = computed(() => (session.value ? mistakesOf(session.value, ME.id) : []))
   const collected = computed(() => collectedCount(collection.value, countries))
   const flags = computed(() => skillTotals(collection.value, countries, 'flag'))
+  const maps = computed(() => skillTotals(collection.value, countries, 'map'))
   const capitals = computed(() => skillTotals(collection.value, countries, 'capital'))
   const currencies = computed(() => skillTotals(collection.value, countries, 'currency'))
   const continents = computed(() => continentTotals(collection.value, countries))
@@ -120,7 +121,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    session, best, isNewBest, length, collection, newlyCollected, justCompletedCollection, collected, flags, capitals, currencies, continents, collectionComplete, countries,
+    session, best, isNewBest, length, collection, newlyCollected, justCompletedCollection, collected, flags, maps, capitals, currencies, continents, collectionComplete, countries,
     question, answer, score, mistakes,
     setLength, prepare, start, choose, next, bestFor, quit,
   }

@@ -71,7 +71,7 @@ describe('collection', () => {
       { code: 'sg', name: 'Singapur', capital: 'Singapur', currency: 'singapurský dolar', map: true },
       { code: 'va', name: 'Vatikán', capital: 'Vatikán', currency: 'euro', map: false },
     ]
-    expect(countriesForTheme(countries, 'countries').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
+    expect(countriesForTheme(countries, 'countries').map((country) => country.code)).toEqual(['cz', 'sg'])
     expect(countriesForTheme(countries, 'flag').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
     expect(countriesForTheme(countries, 'capital').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
     expect(countriesForTheme(countries, 'currency').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])

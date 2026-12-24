@@ -93,13 +93,14 @@ export function topicTotals(
   )
 }
 
-/** Countries that belong in a collection. Capitals include every country that has one. */
+/** Countries that belong in a collection. Maps, capitals and currencies skip countries the quiz never asks. */
 export function countriesForTheme<T extends { name: string; capital: string | null; currency: string; map: boolean }>(
   countries: T[],
   theme: CollectionTheme,
 ): T[] {
-  if (theme === 'countries' || theme === 'continent') return countries
-  return countries.filter((country) => skillsFor(country).includes(theme))
+  if (theme === 'continent') return countries
+  const skill = theme === 'countries' ? 'map' : theme
+  return countries.filter((country) => skillsFor(country).includes(skill))
 }
 
 /** Questions the quiz can ask about one continent: flags, maps, capitals, and the currencies it keeps. */

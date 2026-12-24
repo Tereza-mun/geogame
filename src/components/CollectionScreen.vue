@@ -46,7 +46,7 @@ const countries = computed(() => {
 })
 const continentList = computed(() => props.theme === 'continent' && !props.continent)
 const totals = computed(() => {
-  if (props.theme === 'countries') return { done: game.collected, needed: game.countries.length }
+  if (props.theme === 'countries') return game.maps
   if (props.theme === 'continent' && !props.continent) return game.continents
   if (props.theme === 'continent' && props.continent) return continentProgress(game.collection, game.countries, props.continent)
   if (props.theme === 'flag') return game.flags
@@ -87,7 +87,8 @@ const SKILL_LABEL: Record<QuestionType, string> = {
 }
 
 function knownInTheme(country: Country) {
-  if (props.theme === 'countries' || props.theme === 'continent') return isCollected(game.collection, country)
+  if (props.theme === 'continent') return isCollected(game.collection, country)
+  if (props.theme === 'countries') return isKnown(game.collection, country.code, 'map')
   return isKnown(game.collection, country.code, props.theme)
 }
 
@@ -338,7 +339,7 @@ watch(selected, async (country) => {
             </button>
           </div>
 
-          <ul v-if="theme === 'countries' || theme === 'continent'" class="mt-4 grid gap-2">
+          <ul v-if="theme === 'continent'" class="mt-4 grid gap-2">
             <li
               v-for="item in skillsOf(selected)"
               :key="item.skill"
@@ -379,7 +380,7 @@ watch(selected, async (country) => {
             class="mt-4 flex items-center justify-between gap-3 rounded-xl px-3 py-3"
             :class="knownInTheme(selected) ? 'bg-good/25' : 'bg-deep-2'"
           >
-            <span class="font-bold">{{ theme === 'flag' ? 'Vlajka' : theme === 'currency' ? 'Měna' : 'Hlavní město' }}</span>
+            <span class="font-bold">{{ theme === 'flag' ? 'Vlajka' : theme === 'currency' ? 'Měna' : theme === 'countries' ? 'Mapa' : 'Hlavní město' }}</span>
             <svg
               v-if="knownInTheme(selected)"
               viewBox="0 0 24 24"

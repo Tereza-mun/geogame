@@ -20,12 +20,6 @@ const modes: { mode: Mode; title: string; text: string }[] = [
 
 const collections = computed(() => [
   {
-    id: 'countries' as const,
-    title: 'Státy',
-    done: game.collected,
-    needed: game.countries.length,
-  },
-  {
     id: 'flag' as const,
     title: 'Vlajky',
     done: game.flags.done,
@@ -36,6 +30,12 @@ const collections = computed(() => [
     title: 'Města',
     done: game.capitals.done,
     needed: game.capitals.needed,
+  },
+  {
+    id: 'countries' as const,
+    title: 'Státy',
+    done: game.maps.done,
+    needed: game.maps.needed,
   },
   {
     id: 'currency' as const,
