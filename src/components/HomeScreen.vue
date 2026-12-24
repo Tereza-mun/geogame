@@ -69,14 +69,14 @@ onMounted(() =>
       </button>
     </div>
 
-    <ul class="grid min-h-0 flex-1 grid-rows-5 gap-3 short:gap-2 md:flex-none md:grid-rows-none md:gap-3">
+    <ul class="grid min-h-0 flex-1 grid-rows-5 gap-3 short:gap-2 md:flex-[0_1_auto] md:gap-3">
       <li v-for="m in modes" :key="m.mode" class="min-h-0 min-w-0">
         <button
           type="button"
-          class="flex h-full w-full min-w-0 items-stretch gap-3 overflow-hidden rounded-2xl bg-abyss text-left transition active:scale-[.98] hover:bg-[#071a20] md:h-auto md:items-center md:gap-4 md:px-4 md:py-3.5"
+          class="flex h-full min-h-0 w-full min-w-0 items-stretch gap-3 overflow-hidden rounded-2xl bg-abyss text-left transition active:scale-[.98] hover:bg-[#071a20] md:items-center md:gap-4 md:px-4 md:py-3.5"
           @click="m.mode === 'continent' ? $emit('continents') : $emit('start', m.mode)"
         >
-          <span class="grid h-full w-[4.5rem] shrink-0 place-items-center overflow-hidden rounded-l-2xl rounded-r-none bg-sea text-deep short:w-16 md:h-15 md:w-20 md:rounded-lg">
+          <span class="grid h-full w-[4.5rem] shrink-0 place-items-center overflow-hidden rounded-l-2xl rounded-r-none bg-sea text-deep short:w-16 md:h-15 md:max-h-full md:w-20 md:rounded-lg">
             <svg v-if="m.mode === 'flag'" viewBox="0 0 48 48" class="h-11 short:h-9" aria-hidden="true">
               <path fill="#fffdf7" d="M12 11c5.5-3.6 11.5.6 17.5-1.2C34 8.4 38 6.6 42 8.2v17.2c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />
               <path fill="#e4572e" d="M12 19.6c5.5-3.2 11.5.8 17.5-.8C34 17.6 38 16 42 17.4v8c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />

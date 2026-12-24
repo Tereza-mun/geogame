@@ -56,17 +56,9 @@
   padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
 }
 
-/* On a phone the start screen fills the viewport, with padding kept inside and no page scroll. */
+/* The start screen fills the viewport, with padding kept inside and no page scroll. */
 .home {
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
-}
-@media (min-width: 48rem) {
-  .home {
-    height: auto;
-    max-height: none;
-    min-height: 100dvh;
-    overflow: visible;
-  }
 }
