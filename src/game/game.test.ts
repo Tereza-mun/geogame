@@ -50,6 +50,18 @@ describe('createRound', () => {
     expect(new Set(round.map((q) => q.countryCode)).size).toBe(30)
   })
 
+  it('asks for capitals that share the country name', () => {
+    const sameName = new Set(countries.filter((c) => c.capital === c.name).map((c) => c.code))
+    expect(sameName.size).toBe(7)
+    const seen = new Set<string>()
+    for (let i = 0; i < 800; i++) {
+      for (const q of createRound('capital', `same-${i}`, countries, 30)) {
+        if (sameName.has(q.countryCode)) seen.add(q.countryCode)
+      }
+    }
+    expect(seen).toEqual(sameName)
+  })
+
   it('never offers near-identical flags together', () => {
     for (let i = 0; i < 1000; i++) {
       for (const q of createRound('flag', `f${i}`, countries)) {

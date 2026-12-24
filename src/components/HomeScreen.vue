@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
+import type { CollectionTheme } from '../game/collection'
 import type { Mode } from '../game/types'
 import { ROUND_LENGTHS } from '../lib/roundLength'
 import { useGameStore } from '../stores/game'
 
-defineEmits<{ start: [mode: Mode]; collection: [] }>()
+defineEmits<{ start: [mode: Mode]; collection: [theme: CollectionTheme] }>()
 const game = useGameStore()
 
 const modes: { mode: Mode; title: string; text: string }[] = [
@@ -19,21 +20,21 @@ const flagShare = computed(() => (game.flags.needed ? game.flags.done / game.fla
 const capitalShare = computed(() => (game.capitals.needed ? game.capitals.done / game.capitals.needed : 0))
 const collections = computed(() => [
   {
-    id: 'countries',
+    id: 'countries' as const,
     title: 'Země',
     done: game.collected,
     needed: game.countries.length,
     share: countryShare.value,
   },
   {
-    id: 'flags',
+    id: 'flag' as const,
     title: 'Vlajky',
     done: game.flags.done,
     needed: game.flags.needed,
     share: flagShare.value,
   },
   {
-    id: 'capitals',
+    id: 'capital' as const,
     title: 'Hlavní města',
     done: game.capitals.done,
     needed: game.capitals.needed,
@@ -120,7 +121,7 @@ onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode))
         type="button"
         class="flex shrink-0 items-center gap-3 rounded-2xl bg-sun px-4 py-2.5 text-left text-deep transition active:scale-[.98] short:py-2 md:py-3"
         :aria-label="`${item.title}, ${item.done} z ${item.needed}`"
-        @click="$emit('collection')"
+        @click="$emit('collection', item.id)"
       >
         <svg v-if="item.id === 'countries'" viewBox="0 0 48 48" class="h-10 w-10 shrink-0 short:h-8 short:w-8" fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M6 34.5 16 30l8 4.5 8-4.5 10 4.5" />
@@ -128,7 +129,7 @@ onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode))
           <path fill="#e4572e" d="M24 28.5c-6.2-7.2-9-11.2-9-15.2a9 9 0 0 1 18 0c0 4-2.8 8-9 15.2z" />
           <circle cx="24" cy="13.2" r="3.1" fill="#fffdf7" stroke="none" />
         </svg>
-        <svg v-else-if="item.id === 'flags'" viewBox="0 0 48 48" class="h-10 w-10 shrink-0 short:h-8 short:w-8" aria-hidden="true">
+        <svg v-else-if="item.id === 'flag'" viewBox="0 0 48 48" class="h-10 w-10 shrink-0 short:h-8 short:w-8" aria-hidden="true">
           <path fill="#fffdf7" d="M12 11c5.5-3.6 11.5.6 17.5-1.2C34 8.4 38 6.6 42 8.2v17.2c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />
           <path fill="#e4572e" d="M12 19.6c5.5-3.2 11.5.8 17.5-.8C34 17.6 38 16 42 17.4v8c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />
           <path fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M12 11c5.5-3.6 11.5.6 17.5-1.2C34 8.4 38 6.6 42 8.2v17.2c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2" />

@@ -1,15 +1,41 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { isKnown, skillsFor, topicProgress } from '../game/collection'
+import { countriesForTheme, isCollected, isKnown, skillsFor, type CollectionTheme } from '../game/collection'
 import type { Country, QuestionType } from '../game/types'
 import { useGameStore } from '../stores/game'
 
+const props = defineProps<{ theme: CollectionTheme }>()
 defineEmits<{ home: [] }>()
 const game = useGameStore()
 const heading = useTemplateRef('heading')
 const sheetHeading = useTemplateRef('sheetHeading')
 
-const countries = computed(() => [...game.countries].sort((a, b) => a.name.localeCompare(b.name, 'cs')))
+const THEME: Record<CollectionTheme, { title: string; complete: string; hint: string }> = {
+  countries: {
+    title: 'Sbírka zemí',
+    complete: 'Máš ve sbírce všechny země.',
+    hint: 'Zemi získáš do sbírky, až ji správně poznáš na mapě.',
+  },
+  flag: {
+    title: 'Sbírka vlajek',
+    complete: 'Máš ve sbírce všechny vlajky.',
+    hint: 'Vlajku získáš do sbírky, až ji jednou správně poznáš.',
+  },
+  capital: {
+    title: 'Sbírka hlavních měst',
+    complete: 'Máš ve sbírce všechna hlavní města.',
+    hint: 'Hlavní město získáš do sbírky, až ho jednou správně poznáš.',
+  },
+}
+
+const countries = computed(() =>
+  [...countriesForTheme(game.countries, props.theme)].sort((a, b) => a.name.localeCompare(b.name, 'cs')),
+)
+const totals = computed(() => {
+  if (props.theme === 'countries') return { done: game.collected, needed: game.countries.length }
+  return props.theme === 'flag' ? game.flags : game.capitals
+})
+const complete = computed(() => totals.value.needed > 0 && totals.value.done === totals.value.needed)
 const selected = ref<Country | null>(null)
 const showTop = ref(false)
 let opener: HTMLElement | null = null
@@ -22,13 +48,17 @@ const SKILL_LABEL: Record<QuestionType, string> = {
   map: 'Mapa',
 }
 
-function progressOf(country: Country) {
-  return topicProgress(game.collection, country)
+function knownInTheme(country: Country) {
+  if (props.theme === 'countries') return isCollected(game.collection, country)
+  return isKnown(game.collection, country.code, props.theme)
 }
 
 function colorClip(country: Country) {
-  const { done, needed } = progressOf(country)
-  return `inset(0 ${100 - (done / needed) * 100}% 0 0)`
+  return knownInTheme(country) ? 'inset(0)' : 'inset(0 100% 0 0)'
+}
+
+function cardLabel(country: Country) {
+  return `${country.name}, ${knownInTheme(country) ? 'poznáno' : 'ještě neuhodnuto'}`
 }
 
 function skillsOf(country: Country) {
@@ -46,7 +76,7 @@ function countryFromHistory() {
 
 function openCountry(country: Country, event: MouseEvent) {
   opener = event.currentTarget as HTMLElement
-  history.pushState({ collection: true, country: country.code }, '')
+  history.pushState({ collection: true, theme: props.theme, country: country.code }, '')
   selected.value = country
 }
 
@@ -104,20 +134,20 @@ watch(selected, async (country) => {
         <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
       </button>
       <div>
-        <h1 ref="heading" tabindex="-1" class="text-2xl font-extrabold">Sbírka zemí</h1>
-        <p class="text-sea">{{ game.collected }} ze {{ game.countries.length }}</p>
+        <h1 ref="heading" tabindex="-1" class="text-2xl font-extrabold">{{ THEME[theme].title }}</h1>
+        <p class="text-sea">{{ totals.done }} ze {{ totals.needed }}</p>
       </div>
     </header>
 
-    <p class="text-sea">{{ game.collectionComplete ? 'Máš ve sbírce všechny země.' : 'Zemi získáš do sbírky, až ji správně poznáš podle vlajky, hlavního města i mapy.' }}</p>
+    <p class="text-sea">{{ complete ? THEME[theme].complete : THEME[theme].hint }}</p>
 
     <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4">
       <li v-for="c in countries" :key="c.code">
         <button
           type="button"
           class="w-full rounded-xl bg-abyss p-2 text-center"
-          :class="progressOf(c).done ? '' : 'opacity-70'"
-          :aria-label="`${c.name}, ${progressOf(c).done} ze ${progressOf(c).needed}`"
+          :class="knownInTheme(c) ? '' : 'opacity-70'"
+          :aria-label="cardLabel(c)"
           @click="openCountry(c, $event)"
         >
           <span class="relative mx-auto block h-12 w-16 overflow-hidden rounded">
@@ -133,7 +163,31 @@ watch(selected, async (country) => {
             />
           </span>
           <span class="mt-1 block truncate text-sm font-bold" :title="c.name">{{ c.name }}</span>
-          <span class="block text-xs text-sea">{{ progressOf(c).done }}/{{ progressOf(c).needed }}</span>
+          <span v-if="theme === 'capital' && knownInTheme(c)" class="block truncate text-xs text-sea">{{ c.capital }}</span>
+          <svg
+            v-if="knownInTheme(c)"
+            viewBox="0 0 24 24"
+            class="mx-auto mt-1 size-5 text-[#3dbe74]"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m5 13 5 5L20 7" />
+          </svg>
+          <svg
+            v-else
+            viewBox="0 0 24 24"
+            class="mx-auto mt-1 size-5 text-sea/45"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.25"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="8" />
+          </svg>
         </button>
       </li>
     </ul>
@@ -173,14 +227,15 @@ watch(selected, async (country) => {
             </span>
             <div class="min-w-0 flex-1">
               <h2 id="country-detail-title" ref="sheetHeading" tabindex="-1" class="text-2xl font-extrabold leading-tight">{{ selected.name }}</h2>
-              <p class="text-sea">{{ progressOf(selected).done }} ze {{ progressOf(selected).needed }}</p>
+              <p v-if="theme === 'capital' && knownInTheme(selected)" class="text-sea">{{ selected.capital }}</p>
+              <p v-else class="text-sea">{{ knownInTheme(selected) ? 'Poznáno' : 'Ještě neuhodnuto' }}</p>
             </div>
             <button type="button" class="-mr-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep-2" aria-label="Zavřít" @click="closeCountry">
               <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
             </button>
           </div>
 
-          <ul class="mt-4 grid gap-2">
+          <ul v-if="theme === 'countries'" class="mt-4 grid gap-2">
             <li
               v-for="item in skillsOf(selected)"
               :key="item.skill"
@@ -216,6 +271,39 @@ watch(selected, async (country) => {
               </svg>
             </li>
           </ul>
+          <div
+            v-else
+            class="mt-4 flex items-center justify-between gap-3 rounded-xl px-3 py-3"
+            :class="knownInTheme(selected) ? 'bg-good/25' : 'bg-deep-2'"
+          >
+            <span class="font-bold">{{ theme === 'flag' ? 'Vlajka' : 'Hlavní město' }}</span>
+            <svg
+              v-if="knownInTheme(selected)"
+              viewBox="0 0 24 24"
+              class="size-7 shrink-0 text-[#3dbe74]"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              role="img"
+              aria-label="Poznáno"
+            >
+              <path d="m5 13 5 5L20 7" />
+            </svg>
+            <svg
+              v-else
+              viewBox="0 0 24 24"
+              class="size-7 shrink-0 text-sea/45"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.25"
+              role="img"
+              aria-label="Ještě neuhodnuto"
+            >
+              <circle cx="12" cy="12" r="8" />
+            </svg>
+          </div>
         </section>
       </div>
     </Transition>

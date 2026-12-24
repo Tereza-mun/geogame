@@ -13,8 +13,7 @@ const LOOKALIKE_FLAGS = [
 
 export function isEligible(country: Country, type: QuestionType): boolean {
   if (type === 'map') return country.map
-  // Skip giveaways such as Singapur, whose capital is also Singapur.
-  if (type === 'capital') return country.capital !== null && country.capital !== country.name
+  if (type === 'capital') return country.capital !== null
   return true
 }
 

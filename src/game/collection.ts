@@ -4,6 +4,12 @@ import type { QuestionType } from './types'
 export const NEEDED = 1
 export const SKILLS: QuestionType[] = ['flag', 'capital', 'map']
 
+export type CollectionTheme = 'countries' | 'flag' | 'capital'
+
+export function isCollectionTheme(value: unknown): value is CollectionTheme {
+  return value === 'countries' || value === 'flag' || value === 'capital'
+}
+
 /**
  * Correct answers per country, for each skill. Plain JSON, stored on the phone.
  * A wrong answer doesn't remove progress: once a country is known, it stays known.
@@ -38,12 +44,11 @@ export function isKnown(collection: Collection, code: string, skill: QuestionTyp
 
 /**
  * Skills that can be asked about this country.
- * Tiny countries without a map skip maps. Countries whose capital shares their
- * name (Singapur) skip capitals, because that question is never asked.
+ * Tiny countries without a map skip maps. A country without a capital skips capitals.
  */
 export function skillsFor(country: { name: string; capital: string | null; map: boolean }): QuestionType[] {
   const skills: QuestionType[] = ['flag']
-  if (country.capital && country.capital !== country.name) skills.push('capital')
+  if (country.capital) skills.push('capital')
   if (country.map) skills.push('map')
   return skills
 }
@@ -81,6 +86,15 @@ export function topicTotals(
     },
     { done: 0, needed: 0 },
   )
+}
+
+/** Countries that belong in a collection. Capitals include every country that has one. */
+export function countriesForTheme<T extends { name: string; capital: string | null; map: boolean }>(
+  countries: T[],
+  theme: CollectionTheme,
+): T[] {
+  if (theme === 'countries') return countries
+  return countries.filter((country) => skillsFor(country).includes(theme))
 }
 
 /** How many countries have this skill, out of the countries the quiz can ask about it. */
