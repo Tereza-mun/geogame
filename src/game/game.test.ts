@@ -104,17 +104,19 @@ describe('createRound', () => {
     expect(countries.find((country) => country.code === 'cz')?.currency).toBe('koruna')
     expect(countries.find((country) => country.code === 'zw')?.currency).toBe('ZiG')
     const countryNames = countries.map((country) => country.name.toLocaleLowerCase('cs'))
+    // Currency labels must stay free of country names, or the options give the answer away.
+    for (const currency of currencies) {
+      const label = currency.toLocaleLowerCase('cs')
+      expect(currency.includes(' '), currency).toBe(false)
+      expect(countryNames.some((name) => label.includes(name)), currency).toBe(false)
+    }
     for (let i = 0; i < 200; i++) {
       for (const q of createRound('currency', `m${i}`, countries)) {
         const country = countries.find((item) => item.code === q.countryCode)!
         expect(q.type).toBe('currency')
         expect(new Set(q.options).size).toBe(4)
         expect(q.options[q.correctIndex]).toBe(country.currency)
-        for (const option of q.options) {
-          expect(currencies.has(option), option).toBe(true)
-          expect(option.includes(' ')).toBe(false)
-          for (const name of countryNames) expect(option.toLocaleLowerCase('cs')).not.toContain(name)
-        }
+        for (const option of q.options) expect(currencies.has(option), option).toBe(true)
       }
     }
   })
