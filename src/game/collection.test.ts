@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isCollected, isKnown, recordCorrect, topicProgress, topicTotals } from './collection'
+import { isCollected, isKnown, recordCorrect, skillTotals, topicProgress, topicTotals } from './collection'
 
 describe('collection', () => {
   it('counts a topic after one correct answer', () => {
@@ -34,5 +34,22 @@ describe('collection', () => {
     expect(topicTotals(c, countries)).toEqual({ done: 0, needed: 5 })
     c = recordCorrect(c, 'cz', 'flag')
     expect(topicTotals(c, countries)).toEqual({ done: 1, needed: 5 })
+  })
+
+  it('counts each skill collection on its own', () => {
+    const countries = [
+      { code: 'cz', name: 'Česko', capital: 'Praha', map: true },
+      { code: 'sg', name: 'Singapur', capital: 'Singapur', map: true },
+      { code: 'va', name: 'Vatikán', capital: 'Vatikán', map: false },
+    ]
+    let c = {}
+    expect(skillTotals(c, countries, 'flag')).toEqual({ done: 0, needed: 3 })
+    expect(skillTotals(c, countries, 'capital')).toEqual({ done: 0, needed: 1 })
+    expect(skillTotals(c, countries, 'map')).toEqual({ done: 0, needed: 2 })
+    c = recordCorrect(c, 'cz', 'flag')
+    c = recordCorrect(c, 'sg', 'map')
+    expect(skillTotals(c, countries, 'flag')).toEqual({ done: 1, needed: 3 })
+    expect(skillTotals(c, countries, 'capital')).toEqual({ done: 0, needed: 1 })
+    expect(skillTotals(c, countries, 'map')).toEqual({ done: 1, needed: 2 })
   })
 })

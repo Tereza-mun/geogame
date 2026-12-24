@@ -82,3 +82,16 @@ export function topicTotals(
     { done: 0, needed: 0 },
   )
 }
+
+/** How many countries have this skill, out of the countries the quiz can ask about it. */
+export function skillTotals(
+  collection: Collection,
+  countries: { code: string; name: string; capital: string | null; map: boolean }[],
+  skill: QuestionType,
+): { done: number; needed: number } {
+  const eligible = countries.filter((country) => skillsFor(country).includes(skill))
+  return {
+    done: eligible.filter((country) => isKnown(collection, country.code, skill)).length,
+    needed: eligible.length,
+  }
+}
