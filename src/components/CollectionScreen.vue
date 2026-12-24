@@ -11,7 +11,10 @@ const sheetHeading = useTemplateRef('sheetHeading')
 
 const countries = computed(() => [...game.countries].sort((a, b) => a.name.localeCompare(b.name, 'cs')))
 const selected = ref<Country | null>(null)
+const showTop = ref(false)
 let opener: HTMLElement | null = null
+
+const TOP_AFTER = 280
 
 const SKILL_LABEL: Record<QuestionType, string> = {
   flag: 'Vlajka',
@@ -63,16 +66,27 @@ function onKey(event: KeyboardEvent) {
   }
 }
 
+function onScroll() {
+  showTop.value = window.scrollY > TOP_AFTER
+}
+
+function scrollToTop() {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+}
+
 onMounted(() => {
   window.scrollTo(0, 0)
   heading.value?.focus({ preventScroll: true })
   window.addEventListener('popstate', onPop)
   window.addEventListener('keydown', onKey)
+  window.addEventListener('scroll', onScroll, { passive: true })
 })
 onBeforeUnmount(() => {
   document.documentElement.style.overflow = ''
   window.removeEventListener('popstate', onPop)
   window.removeEventListener('keydown', onKey)
+  window.removeEventListener('scroll', onScroll)
 })
 
 watch(selected, async (country) => {
@@ -84,7 +98,7 @@ watch(selected, async (country) => {
 </script>
 
 <template>
-  <main class="screen gap-4">
+  <main class="screen gap-4 pb-20">
     <header class="flex items-center gap-3">
       <button type="button" class="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep-2" aria-label="Zpět" @click="$emit('home')">
         <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
@@ -124,6 +138,16 @@ watch(selected, async (country) => {
       </li>
     </ul>
   </main>
+
+  <button
+    v-if="showTop && !selected"
+    type="button"
+    class="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 grid size-12 place-items-center rounded-full bg-sun text-deep shadow-lg transition active:scale-[.98]"
+    aria-label="Nahoru"
+    @click="scrollToTop"
+  >
+    <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+  </button>
 
   <Teleport to="body">
     <Transition name="sheet">
