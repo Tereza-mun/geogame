@@ -68,7 +68,7 @@ onMounted(() =>
         v-for="n in ROUND_LENGTHS"
         :key="n"
         type="button"
-        class="h-12 rounded-xl text-lg font-bold transition short:h-11 land:h-10 md:h-12"
+        class="h-10 rounded-xl text-base font-bold transition short:h-9 land:h-9 md:h-10"
         :class="game.length === n ? 'bg-sun text-deep' : 'bg-abyss text-sea'"
         :aria-pressed="game.length === n"
         @click="game.setLength(n)"
