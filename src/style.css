@@ -56,16 +56,17 @@
   padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
 }
 
-/* On a phone the start screen fits without scrolling. From md up it uses a normal, centred layout. */
+/* On a phone the start screen fills the viewport, with padding kept inside and no page scroll. */
 .home {
-  min-height: 0;
-  padding-top: max(0.75rem, env(safe-area-inset-top));
-  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
 }
 @media (min-width: 48rem) {
   .home {
+    height: auto;
+    max-height: none;
     min-height: 100dvh;
-    padding-top: max(1rem, env(safe-area-inset-top));
-    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    overflow: visible;
   }
 }
