@@ -135,7 +135,7 @@ watch(
 <template>
   <main
     v-if="question"
-    class="screen h-dvh gap-3 short:gap-2 land:pt-2 land:pb-2"
+    class="screen h-dvh gap-3 short:gap-2 land:h-dvh land:pt-2 land:pb-2 md:h-auto"
     :class="[
       neighbors && (duo
         ? 'land:grid land:max-w-5xl land:grid-cols-[minmax(0,1.15fr)_minmax(17rem,22rem)] land:grid-rows-[auto_auto_minmax(0,1fr)] land:gap-x-5 land:gap-y-2 land:overflow-hidden'
@@ -164,7 +164,7 @@ watch(
 
     <div
       class="flex flex-col"
-      :class="neighbors ? 'gap-2' : named ? 'shrink-0 gap-2' : 'min-h-0 flex-1 gap-2 land:gap-1'"
+      :class="neighbors ? 'gap-2' : named ? 'shrink-0 gap-2' : 'min-h-0 flex-1 gap-2 land:flex-1 land:gap-1 md:flex-none'"
     >
     <h2
       v-if="neighbors"
@@ -200,7 +200,7 @@ watch(
 
     <div
       class="flex items-center justify-center"
-      :class="neighbors ? 'w-full' : named ? 'shrink-0 py-1' : 'min-h-0 flex-1 land:min-h-0'"
+      :class="neighbors ? 'w-full' : named ? 'shrink-0 py-1' : question.type === 'map' ? 'min-h-0 flex-1 land:min-h-0 md:h-[26rem] md:flex-none' : 'min-h-0 flex-1 land:min-h-0 md:flex-none'"
     >
       <MapZoom
         v-if="question.type === 'map'"
@@ -229,7 +229,7 @@ watch(
         height="480"
         fetchpriority="high"
         class="aspect-4/3 rounded-xl"
-        :class="named ? 'h-20 w-auto short:h-16 sm:h-24' : 'h-auto max-h-full w-auto max-w-full land:h-full land:w-auto'"
+        :class="named ? 'h-20 w-auto short:h-16 sm:h-24' : 'h-auto max-h-full w-auto max-w-full land:h-full land:w-auto md:max-h-44'"
       />
     </div>
 
