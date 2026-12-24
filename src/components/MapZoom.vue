@@ -1,27 +1,3 @@
-<script lang="ts">
-// MapZoom remounts on every question. Remember the hint after the first time it is shown.
-const HINT_KEY = 'zemekviz:pinch-hint'
-let pinchHintShown = false
-
-function hintAlreadyShown() {
-  if (pinchHintShown) return true
-  try {
-    return localStorage.getItem(HINT_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-function rememberHint() {
-  pinchHintShown = true
-  try {
-    localStorage.setItem(HINT_KEY, '1')
-  } catch {
-    // ignore
-  }
-}
-</script>
-
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
@@ -39,9 +15,7 @@ const scale = ref(START)
 const x = ref(0)
 const y = ref(0)
 const frameSize = ref({ width: '100%', height: 'auto' })
-const hint = ref(false)
 let observer: ResizeObserver | null = null
-let hintTimer = 0
 
 function fit() {
   const el = limit.value
@@ -62,31 +36,12 @@ function fit() {
   frameSize.value = { width: `${width}px`, height: `${height}px` }
 }
 
-function dismissHint() {
-  hint.value = false
-  window.clearTimeout(hintTimer)
-}
-
-function showHint() {
-  if (hintAlreadyShown()) return
-  // The hint is only drawn on touch devices. A mouse visit should not use up the one showing.
-  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
-  rememberHint()
-  hint.value = true
-  window.clearTimeout(hintTimer)
-  hintTimer = window.setTimeout(dismissHint, 5000)
-}
-
 onMounted(() => {
   fit()
   observer = new ResizeObserver(fit)
   if (limit.value) observer.observe(limit.value)
-  showHint()
 })
-onBeforeUnmount(() => {
-  observer?.disconnect()
-  window.clearTimeout(hintTimer)
-})
+onBeforeUnmount(() => observer?.disconnect())
 
 const pointers = new Map<number, { x: number; y: number }>()
 let pinch: { distance: number; scale: number; x: number; y: number } | null = null
@@ -166,7 +121,6 @@ function onPointerDown(event: PointerEvent) {
     // Synthetic events and some browsers can refuse capture; dragging still works without it.
   }
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
-  dismissHint()
   if (pointers.size === 2) {
     pinch = { distance: pinchDistance(), scale: scale.value, x: x.value, y: y.value }
     drag = null
@@ -206,7 +160,6 @@ function onPointerUp(event: PointerEvent) {
 }
 
 function onWheel(event: WheelEvent) {
-  dismissHint()
   zoomTo(scale.value * (event.deltaY < 0 ? 1.12 : 1 / 1.12), event.clientX, event.clientY)
 }
 </script>
@@ -234,20 +187,16 @@ function onWheel(event: WheelEvent) {
           class="h-full w-full origin-center object-cover select-none"
           :style="imageStyle"
         />
-        <p v-if="hint" class="sr-only mouse:hidden">Mapu přiblížíš a oddálíš dvěma prsty.</p>
-        <div
-          v-if="hint"
-          class="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center mouse:hidden"
+        <p class="sr-only mouse:hidden">Mapu přiblížíš a oddálíš dvěma prsty.</p>
+        <span
+          class="pointer-events-none absolute right-2 bottom-2 grid size-8 place-items-center rounded-full bg-deep/80 text-paper shadow mouse:hidden"
           aria-hidden="true"
         >
-          <span class="flex items-center gap-2 rounded-full bg-deep/80 py-1.5 pr-3 pl-2 text-sm font-bold whitespace-nowrap text-paper shadow short:py-1 short:text-xs land:size-8 land:justify-center land:gap-0 land:p-0">
-            <svg viewBox="0 0 36 20" class="h-5 w-8 shrink-0 land:h-4 land:w-6" fill="currentColor" aria-hidden="true">
-              <circle class="pinch-left" cx="12" cy="10" r="4.5" />
-              <circle class="pinch-right" cx="24" cy="10" r="4.5" />
-            </svg>
-            <span class="land:hidden">Přibliž nebo oddal</span>
-          </span>
-        </div>
+          <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10.5" cy="10.5" r="6" />
+            <path d="m15 15 5 5" />
+          </svg>
+        </span>
         <div class="absolute right-2 bottom-2 hidden flex-col gap-1 mouse:flex">
           <button
             type="button"
@@ -269,26 +218,3 @@ function onWheel(event: WheelEvent) {
     </div>
   </div>
 </template>
-
-<style scoped>
-@media (prefers-reduced-motion: no-preference) {
-  .pinch-left,
-  .pinch-right {
-    animation-duration: 1.5s;
-    animation-timing-function: ease-in-out;
-    animation-iteration-count: infinite;
-  }
-  .pinch-left { animation-name: pinch-left; }
-  .pinch-right { animation-name: pinch-right; }
-}
-
-@keyframes pinch-left {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(-4px); }
-}
-
-@keyframes pinch-right {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(4px); }
-}
-</style>
