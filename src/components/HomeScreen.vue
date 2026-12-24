@@ -67,10 +67,10 @@ onMounted(() =>
       <li v-for="m in modes" :key="m.mode" class="min-h-0 min-w-0">
         <button
           type="button"
-          class="flex h-full w-full min-w-0 items-center gap-3 overflow-hidden rounded-2xl bg-abyss px-4 py-3 text-left transition active:scale-[.98] hover:bg-[#071a20] short:px-3 short:py-2 md:h-auto md:gap-4 md:px-4 md:py-3.5"
+          class="flex h-full w-full min-w-0 items-stretch gap-3 overflow-hidden rounded-2xl bg-abyss text-left transition active:scale-[.98] hover:bg-[#071a20] md:h-auto md:items-center md:gap-4 md:px-4 md:py-3.5"
           @click="m.mode === 'continent' ? $emit('continents') : $emit('start', m.mode)"
         >
-          <span class="grid h-14 w-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-sea text-deep short:h-11 short:w-14 md:h-15 md:w-20">
+          <span class="grid h-full w-[4.5rem] shrink-0 place-items-center overflow-hidden rounded-l-2xl rounded-r-none bg-sea text-deep short:w-16 md:h-15 md:w-20 md:rounded-lg">
             <svg v-if="m.mode === 'flag'" viewBox="0 0 48 48" class="h-11 short:h-9" aria-hidden="true">
               <path fill="#fffdf7" d="M12 11c5.5-3.6 11.5.6 17.5-1.2C34 8.4 38 6.6 42 8.2v17.2c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />
               <path fill="#e4572e" d="M12 19.6c5.5-3.2 11.5.8 17.5-.8C34 17.6 38 16 42 17.4v8c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />
@@ -98,12 +98,12 @@ onMounted(() =>
               <path stroke="#e4572e" d="M6 33h7c3 0 5.5-1.7 7.5-4M27 19c2-2.3 4.5-4 8-4h6m-6-6 6 6-6 6" />
             </svg>
           </span>
-          <span class="min-w-0 flex-1">
+          <span class="min-w-0 flex-1 self-center py-3 md:py-0">
             <span class="block text-lg font-bold leading-tight short:text-base md:text-xl">{{ m.title }}</span>
             <span class="block truncate text-sea short:text-sm">{{ m.text }}</span>
           </span>
           <!-- Always the same width, so a record appearing can't shove the text sideways. -->
-          <span class="w-16 shrink-0 text-right text-sm leading-tight text-sea">
+          <span class="w-16 shrink-0 self-center pr-3 text-right text-sm leading-tight text-sea md:pr-0">
             <template v-if="m.mode !== 'continent' && game.bestFor(m.mode)">
               Rekord
               <b class="block text-base text-sun">{{ game.bestFor(m.mode) }}/{{ game.length }}</b>
