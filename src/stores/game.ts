@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import data from '../data/countries.json'
-import { collectedCount, isCollected, loadCollection, recordCorrect, saveCollection, skillTotals, type Collection } from '../game/collection'
+import { collectedCount, continentTotals, isCollected, loadCollection, recordCorrect, saveCollection, skillTotals, type Collection } from '../game/collection'
 import { createRound } from '../game/questions'
 import { createSeed } from '../game/random'
 import { createSession, mistakesOf, nextQuestion, scoreOf, submitAnswer } from '../game/session'
@@ -34,6 +34,7 @@ export const useGameStore = defineStore('game', () => {
   const collected = computed(() => collectedCount(collection.value, countries))
   const flags = computed(() => skillTotals(collection.value, countries, 'flag'))
   const capitals = computed(() => skillTotals(collection.value, countries, 'capital'))
+  const continents = computed(() => continentTotals(collection.value, countries))
   const collectionComplete = computed(() => collected.value === countries.length)
 
   function setLength(next: RoundLength) {
@@ -118,7 +119,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    session, best, isNewBest, length, collection, newlyCollected, justCompletedCollection, collected, flags, capitals, collectionComplete, countries,
+    session, best, isNewBest, length, collection, newlyCollected, justCompletedCollection, collected, flags, capitals, continents, collectionComplete, countries,
     question, answer, score, mistakes,
     setLength, prepare, start, choose, next, bestFor, quit,
   }

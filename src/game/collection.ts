@@ -1,13 +1,16 @@
-import type { QuestionType } from './types'
+import { CONTINENTS } from './continents'
+import type { Continent, QuestionType } from './types'
+
+type Collectible = { code: string; name: string; capital: string | null; map: boolean; region: string }
 
 /** One correct answer is enough for a topic to count as known. */
 export const NEEDED = 1
 export const SKILLS: QuestionType[] = ['flag', 'capital', 'map']
 
-export type CollectionTheme = 'countries' | 'flag' | 'capital'
+export type CollectionTheme = 'countries' | 'flag' | 'capital' | 'continent'
 
 export function isCollectionTheme(value: unknown): value is CollectionTheme {
-  return value === 'countries' || value === 'flag' || value === 'capital'
+  return value === 'countries' || value === 'flag' || value === 'capital' || value === 'continent'
 }
 
 /**
@@ -93,8 +96,21 @@ export function countriesForTheme<T extends { name: string; capital: string | nu
   countries: T[],
   theme: CollectionTheme,
 ): T[] {
-  if (theme === 'countries') return countries
+  if (theme === 'countries' || theme === 'continent') return countries
   return countries.filter((country) => skillsFor(country).includes(theme))
+}
+
+/** A continent is collected once every country on it is collected. */
+export function isContinentCollected(collection: Collection, countries: Collectible[], continent: Continent) {
+  const local = countries.filter((country) => country.region === continent)
+  return local.length > 0 && local.every((country) => isCollected(collection, country))
+}
+
+export function continentTotals(collection: Collection, countries: Collectible[]): { done: number; needed: number } {
+  return {
+    done: CONTINENTS.filter((continent) => isContinentCollected(collection, countries, continent.id)).length,
+    needed: CONTINENTS.length,
+  }
 }
 
 /** How many countries have this skill, out of the countries the quiz can ask about it. */

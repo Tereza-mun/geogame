@@ -6,6 +6,7 @@ import HomeScreen from './components/HomeScreen.vue'
 import QuestionScreen from './components/QuestionScreen.vue'
 import ResultScreen from './components/ResultScreen.vue'
 import { isCollectionTheme, type CollectionTheme } from './game/collection'
+import { isContinent } from './game/continents'
 import type { Continent, Mode } from './game/types'
 import { useGameStore } from './stores/game'
 
@@ -13,6 +14,7 @@ const game = useGameStore()
 const showCollection = ref(false)
 const showContinents = ref(false)
 const collectionTheme = ref<CollectionTheme>('countries')
+const collectionContinent = ref<Continent | null>(null)
 
 // Make the phone's back button return to the start screen instead of leaving the game.
 function start(mode: Mode) {
@@ -22,7 +24,12 @@ function start(mode: Mode) {
 function openCollection(theme: CollectionTheme) {
   history.pushState({ collection: true, theme }, '')
   collectionTheme.value = theme
+  collectionContinent.value = null
   showCollection.value = true
+}
+function openContinentCollection(continent: Continent) {
+  history.pushState({ collection: true, theme: 'continent', continent }, '')
+  collectionContinent.value = continent
 }
 function openContinents() {
   history.pushState({ continents: true }, '')
@@ -54,7 +61,8 @@ function onPop() {
   showContinents.value = Boolean(history.state?.continents)
   if (showCollection.value) {
     collectionTheme.value = isCollectionTheme(history.state?.theme) ? history.state.theme : 'countries'
-  }
+    collectionContinent.value = isContinent(history.state?.continent) ? history.state.continent : null
+  } else collectionContinent.value = null
 }
 onMounted(() => {
   if (history.state?.playing || history.state?.collection || history.state?.continents) history.replaceState(null, '')
@@ -64,7 +72,13 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
 </script>
 
 <template>
-  <CollectionScreen v-if="showCollection" :theme="collectionTheme" @home="goHome" />
+  <CollectionScreen
+    v-if="showCollection"
+    :theme="collectionTheme"
+    :continent="collectionContinent"
+    @home="goHome"
+    @pick="openContinentCollection"
+  />
   <ContinentScreen v-else-if="showContinents && !game.session" @home="goHome" @pick="startContinent" />
   <HomeScreen v-else-if="!game.session" @start="start" @collection="openCollection" @continents="openContinents" />
   <ResultScreen v-else-if="game.session.phase === 'finished'" @home="leaveResults" />

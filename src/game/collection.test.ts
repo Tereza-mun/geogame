@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countriesForTheme, isCollected, isKnown, recordCorrect, skillTotals, topicProgress, topicTotals } from './collection'
+import { continentTotals, countriesForTheme, isCollected, isKnown, recordCorrect, skillTotals, topicProgress, topicTotals } from './collection'
 
 describe('collection', () => {
   it('counts a topic after one correct answer', () => {
@@ -67,5 +67,23 @@ describe('collection', () => {
     expect(countriesForTheme(countries, 'countries').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
     expect(countriesForTheme(countries, 'flag').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
     expect(countriesForTheme(countries, 'capital').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
+    expect(countriesForTheme(countries, 'continent').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
+  })
+
+  it('collects a continent only after every country on it is collected', () => {
+    const countries = [
+      { code: 'cz', name: 'Česko', capital: 'Praha', map: true, region: 'Europe' },
+      { code: 'sk', name: 'Slovensko', capital: 'Bratislava', map: true, region: 'Europe' },
+      { code: 'jp', name: 'Japonsko', capital: 'Tokio', map: true, region: 'Asia' },
+    ]
+    let c = {}
+    expect(continentTotals(c, countries)).toEqual({ done: 0, needed: 5 })
+    for (const skill of ['flag', 'capital', 'map'] as const) {
+      c = recordCorrect(c, 'cz', skill)
+      c = recordCorrect(c, 'jp', skill)
+    }
+    expect(continentTotals(c, countries)).toEqual({ done: 1, needed: 5 })
+    for (const skill of ['flag', 'capital', 'map'] as const) c = recordCorrect(c, 'sk', skill)
+    expect(continentTotals(c, countries)).toEqual({ done: 2, needed: 5 })
   })
 })

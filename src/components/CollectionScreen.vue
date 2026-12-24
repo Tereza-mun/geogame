@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { countriesForTheme, isCollected, isKnown, skillsFor, type CollectionTheme } from '../game/collection'
-import type { Country, QuestionType } from '../game/types'
+import { collectedCount, countriesForTheme, isCollected, isContinentCollected, isKnown, skillsFor, type CollectionTheme } from '../game/collection'
+import { CONTINENTS, continentName, countriesOn } from '../game/continents'
+import type { Continent, Country, QuestionType } from '../game/types'
 import { useGameStore } from '../stores/game'
 
-const props = defineProps<{ theme: CollectionTheme }>()
-defineEmits<{ home: [] }>()
+const props = defineProps<{ theme: CollectionTheme; continent: Continent | null }>()
+defineEmits<{ home: []; pick: [continent: Continent] }>()
 const game = useGameStore()
 const heading = useTemplateRef('heading')
 const sheetHeading = useTemplateRef('sheetHeading')
@@ -26,14 +27,42 @@ const THEME: Record<CollectionTheme, { title: string; complete: string; hint: st
     complete: 'Máš ve sbírce všechna hlavní města.',
     hint: 'Hlavní město získáš do sbírky, až ho jednou správně poznáš.',
   },
+  continent: {
+    title: 'Sbírka kontinentů',
+    complete: 'Máš ve sbírce všechny kontinenty.',
+    hint: 'Kontinent získáš do sbírky, až poznáš všechny jeho země.',
+  },
 }
 
-const countries = computed(() =>
-  [...countriesForTheme(game.countries, props.theme)].sort((a, b) => a.name.localeCompare(b.name, 'cs')),
-)
+const countries = computed(() => {
+  const pool = countriesForTheme(game.countries, props.theme)
+  const local = props.theme === 'continent' && props.continent ? countriesOn(pool, props.continent) : pool
+  return [...local].sort((a, b) => a.name.localeCompare(b.name, 'cs'))
+})
+const continentList = computed(() => props.theme === 'continent' && !props.continent)
 const totals = computed(() => {
   if (props.theme === 'countries') return { done: game.collected, needed: game.countries.length }
+  if (props.theme === 'continent' && !props.continent) return game.continents
+  if (props.theme === 'continent') return { done: collectedCount(game.collection, countries.value), needed: countries.value.length }
   return props.theme === 'flag' ? game.flags : game.capitals
+})
+const continentGroups = computed(() =>
+  CONTINENTS.map((continent) => {
+    const list = countriesOn(game.countries, continent.id)
+    return {
+      ...continent,
+      done: collectedCount(game.collection, list),
+      needed: list.length,
+      complete: isContinentCollected(game.collection, game.countries, continent.id),
+    }
+  }),
+)
+const title = computed(() => (props.theme === 'continent' && props.continent ? continentName(props.continent) : THEME[props.theme].title))
+const hint = computed(() => {
+  if (props.theme === 'continent' && props.continent) {
+    return complete.value ? THEME.countries.complete : THEME.countries.hint
+  }
+  return complete.value ? THEME[props.theme].complete : THEME[props.theme].hint
 })
 const complete = computed(() => totals.value.needed > 0 && totals.value.done === totals.value.needed)
 const share = computed(() => (totals.value.needed ? totals.value.done / totals.value.needed : 0))
@@ -50,7 +79,7 @@ const SKILL_LABEL: Record<QuestionType, string> = {
 }
 
 function knownInTheme(country: Country) {
-  if (props.theme === 'countries') return isCollected(game.collection, country)
+  if (props.theme === 'countries' || props.theme === 'continent') return isCollected(game.collection, country)
   return isKnown(game.collection, country.code, props.theme)
 }
 
@@ -77,7 +106,7 @@ function countryFromHistory() {
 
 function openCountry(country: Country, event: MouseEvent) {
   opener = event.currentTarget as HTMLElement
-  history.pushState({ collection: true, theme: props.theme, country: country.code }, '')
+  history.pushState({ collection: true, theme: props.theme, continent: props.continent, country: country.code }, '')
   selected.value = country
 }
 
@@ -113,6 +142,17 @@ onMounted(() => {
   window.addEventListener('keydown', onKey)
   window.addEventListener('scroll', onScroll, { passive: true })
 })
+
+watch(
+  () => [props.theme, props.continent] as const,
+  async () => {
+    selected.value = null
+    showTop.value = false
+    window.scrollTo(0, 0)
+    await nextTick()
+    heading.value?.focus({ preventScroll: true })
+  },
+)
 onBeforeUnmount(() => {
   document.documentElement.style.overflow = ''
   window.removeEventListener('popstate', onPop)
@@ -135,12 +175,12 @@ watch(selected, async (country) => {
         <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
       </button>
       <div class="min-w-0 flex-1">
-        <h1 ref="heading" tabindex="-1" class="text-2xl font-extrabold">{{ THEME[theme].title }}</h1>
+        <h1 ref="heading" tabindex="-1" class="text-2xl font-extrabold">{{ title }}</h1>
         <p class="text-sea">{{ totals.done }} ze {{ totals.needed }}</p>
         <div
           class="mt-1.5 h-2 overflow-hidden rounded-full bg-deep-2"
           role="progressbar"
-          :aria-label="THEME[theme].title"
+          :aria-label="title"
           aria-valuemin="0"
           :aria-valuemax="totals.needed"
           :aria-valuenow="totals.done"
@@ -150,9 +190,51 @@ watch(selected, async (country) => {
       </div>
     </header>
 
-    <p class="text-sea">{{ complete ? THEME[theme].complete : THEME[theme].hint }}</p>
+    <p class="text-sea">{{ hint }}</p>
 
-    <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4">
+    <ul v-if="continentList" class="grid gap-3">
+      <li v-for="group in continentGroups" :key="group.id">
+        <button
+          type="button"
+          class="w-full rounded-2xl bg-abyss px-4 py-3.5 text-left transition active:scale-[.98] hover:bg-[#071a20]"
+          :aria-label="`${group.name}, ${group.done} z ${group.needed}`"
+          @click="$emit('pick', group.id)"
+        >
+          <span class="flex items-baseline justify-between gap-3">
+            <span class="flex min-w-0 items-center gap-2 text-lg font-extrabold">
+              {{ group.name }}
+              <svg
+                v-if="group.complete"
+                viewBox="0 0 24 24"
+                class="size-5 shrink-0 text-[#3dbe74]"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                role="img"
+                aria-label="Kontinent je ve sbírce"
+              >
+                <path d="m5 13 5 5L20 7" />
+              </svg>
+            </span>
+            <span class="shrink-0 text-sm font-bold tabular-nums text-sea">{{ group.done }}/{{ group.needed }}</span>
+          </span>
+          <span
+            class="mt-2 block h-2 overflow-hidden rounded-full bg-deep-2"
+            role="progressbar"
+            :aria-label="group.name"
+            aria-valuemin="0"
+            :aria-valuemax="group.needed"
+            :aria-valuenow="group.done"
+          >
+            <span class="block h-full origin-left rounded-full bg-sun" :style="{ transform: `scaleX(${group.needed ? group.done / group.needed : 0})` }" />
+          </span>
+        </button>
+      </li>
+    </ul>
+
+    <ul v-else class="grid grid-cols-3 gap-2 sm:grid-cols-4">
       <li v-for="c in countries" :key="c.code">
         <button
           type="button"
@@ -246,7 +328,7 @@ watch(selected, async (country) => {
             </button>
           </div>
 
-          <ul v-if="theme === 'countries'" class="mt-4 grid gap-2">
+          <ul v-if="theme === 'countries' || theme === 'continent'" class="mt-4 grid gap-2">
             <li
               v-for="item in skillsOf(selected)"
               :key="item.skill"
