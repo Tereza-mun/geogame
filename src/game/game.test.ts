@@ -100,10 +100,11 @@ describe('createRound', () => {
     const currencies = new Set(pool.flatMap((country) => country.currency || []))
     const typeCount = continent === 'Oceania' ? 3 : 4
     for (let i = 0; i < 80; i++) {
-      for (const count of [10, 30]) {
+      for (const count of [10, 20, 30]) {
         const round = createRound('continent', `c-${continent}-${i}`, countries, count, continent)
-        expect(round).toHaveLength(Math.min(count, pool.length))
-        expect(new Set(round.map((q) => q.countryCode)).size).toBe(round.length)
+        expect(round).toHaveLength(count)
+        expect(new Set(round.map((q) => `${q.countryCode}:${q.type}`)).size).toBe(round.length)
+        if (count <= pool.length) expect(new Set(round.map((q) => q.countryCode)).size).toBe(round.length)
         expect(new Set(round.map((q) => q.type)).size).toBe(typeCount)
         if (continent === 'Oceania') expect(round.some((q) => q.type === 'currency')).toBe(false)
         for (const q of round) {

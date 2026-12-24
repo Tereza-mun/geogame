@@ -1,4 +1,4 @@
-export const ROUND_LENGTHS = [10, 30] as const
+export const ROUND_LENGTHS = [10, 20, 30] as const
 export type RoundLength = (typeof ROUND_LENGTHS)[number]
 
 const KEY = 'zemekviz:length'

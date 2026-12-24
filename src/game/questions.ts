@@ -134,6 +134,85 @@ function preferUnseen(countries: Country[], recent: readonly (readonly string[])
     .map((item) => item.country)
 }
 
+function continentQuestionCount(pool: Country[], types: QuestionType[]) {
+  return types.reduce((total, type) => total + pool.filter((country) => isEligible(country, type)).length, 0)
+}
+
+/** Spread the round across the mixed themes, without asking one theme more often than it has countries. */
+function planContinentTypes(count: number, types: QuestionType[], pool: Country[], random: Random): QuestionType[] {
+  const left = new Map(types.map((type) => [type, pool.filter((country) => isEligible(country, type)).length]))
+  const plan: QuestionType[] = []
+  let cursor = 0
+  while (plan.length < count) {
+    const type = types[cursor % types.length]!
+    cursor++
+    if ((left.get(type) ?? 0) <= 0) {
+      if (types.every((item) => (left.get(item) ?? 0) <= 0)) break
+      continue
+    }
+    plan.push(type)
+    left.set(type, left.get(type)! - 1)
+  }
+  return shuffle(plan, random)
+}
+
+function createContinentRound(pool: Country[], continent: Continent, seed: string, count: number, recent: readonly (readonly string[])[]): Question[] {
+  // Oceania has only two familiar currencies, both the dollar, so that round stays flag, capital and map.
+  const types = continent === 'Oceania' ? OCEANIA_TYPES : CONTINENT_TYPES
+  const random = createRandom(`continent:${continent}:${seed}`)
+  const size = Math.min(count, continentQuestionCount(pool, types))
+  const plan = planContinentTypes(size, types, pool, random)
+  const used = new Set<string>()
+  const times = new Map<string, number>()
+  let previous = ''
+  const round = plan.map((type, index) => {
+    const future = plan.slice(index + 1)
+    const candidates = pool.filter((country) => isEligible(country, type) && !used.has(`${country.code}:${type}`))
+    const ordered = preferUnseen(shuffle(candidates, random), recent)
+      .slice()
+      .sort((a, b) => {
+        const byUse = (times.get(a.code) ?? 0) - (times.get(b.code) ?? 0)
+        if (byUse) return byUse
+        return Number(a.code === previous) - Number(b.code === previous)
+      })
+    // Keep unused countries for later map, capital or currency questions when the continent is short on them.
+    const keepsEnough = (country: Country) =>
+      (['map', 'capital', 'currency'] as const).every((skill) => {
+        if (!types.includes(skill)) return true
+        const unusedEligible = pool.filter((item) => !times.has(item.code) && isEligible(item, skill)).length
+        const after = unusedEligible - (!times.has(country.code) && isEligible(country, skill) ? 1 : 0)
+        return after >= future.filter((item) => item === skill).length
+      })
+    const unused = ordered.filter((country) => !times.has(country.code))
+    const target = unused.find(keepsEnough) ?? ordered.find((country) => times.has(country.code)) ?? unused[0]
+    if (!target) throw new Error(`Not enough countries for "${type}"`)
+    used.add(`${target.code}:${type}`)
+    times.set(target.code, (times.get(target.code) ?? 0) + 1)
+    previous = target.code
+    return createQuestion(target, type, pool, random)
+  })
+  return separateRepeats(round)
+}
+
+/** Move a repeated country away from the question just before it, when another slot can take it. */
+function separateRepeats(round: Question[]) {
+  const separated = [...round]
+  for (let index = 1; index < separated.length; index++) {
+    if (separated[index]!.countryCode !== separated[index - 1]!.countryCode) continue
+    const swapAt = separated.findIndex((question, other) => {
+      if (other === index || other === index - 1) return false
+      const before = separated[other - 1]
+      const after = separated[other + 1]
+      return question.countryCode !== separated[index - 1]!.countryCode && before?.countryCode !== separated[index]!.countryCode && after?.countryCode !== separated[index]!.countryCode
+    })
+    if (swapAt < 0) continue
+    const current = separated[index]!
+    separated[index] = separated[swapAt]!
+    separated[swapAt] = current
+  }
+  return separated
+}
+
 export function createRound(
   mode: Mode,
   seed: string,
@@ -143,14 +222,11 @@ export function createRound(
   recent: readonly (readonly string[])[] = [],
 ): Question[] {
   const pool = continent ? countriesOn(countries, continent) : countries
-  // A continent can have fewer countries than the chosen round length.
-  const size = Math.min(count, pool.length)
-  // Oceania has only two familiar currencies, both the dollar, so that round stays flag, capital and map.
-  const mixedTypes =
-    mode === 'continent' ? (continent === 'Oceania' ? OCEANIA_TYPES : CONTINENT_TYPES) : mode === 'mix' ? MIX_TYPES : null
-  const random = createRandom(continent ? `${mode}:${continent}:${seed}` : `${mode}:${seed}`)
+  if (continent) return createContinentRound(pool, continent, seed, count, recent)
+  const mixedTypes = mode === 'mix' ? MIX_TYPES : null
+  const random = createRandom(`${mode}:${seed}`)
   const types = shuffle(
-    Array.from({ length: size }, (_, i) => (mixedTypes ? mixedTypes[i % mixedTypes.length]! : mode)),
+    Array.from({ length: count }, (_, i) => (mixedTypes ? mixedTypes[i % mixedTypes.length]! : mode)),
     random,
   )
   const remaining = preferUnseen(shuffle(pool, random), recent)
