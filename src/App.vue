@@ -20,7 +20,9 @@ function openCollection() {
   showCollection.value = true
 }
 function goHome() {
-  if (history.state?.playing || history.state?.collection) history.back()
+  // A country sheet sits on top of the collection, so leaving needs two steps back.
+  if (history.state?.country) history.go(-2)
+  else if (history.state?.playing || history.state?.collection) history.back()
   else {
     game.quit()
     showCollection.value = false
@@ -28,7 +30,7 @@ function goHome() {
 }
 function onPop() {
   game.quit()
-  showCollection.value = false
+  showCollection.value = Boolean(history.state?.collection)
 }
 onMounted(() => {
   if (history.state?.playing || history.state?.collection) history.replaceState(null, '')

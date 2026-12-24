@@ -1,17 +1,85 @@
 <script setup lang="ts">
-import { computed, onMounted, useTemplateRef } from 'vue'
-import { topicProgress } from '../game/collection'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { isKnown, skillsFor, topicProgress } from '../game/collection'
+import type { Country, QuestionType } from '../game/types'
 import { useGameStore } from '../stores/game'
 
 defineEmits<{ home: [] }>()
 const game = useGameStore()
 const heading = useTemplateRef('heading')
+const sheetHeading = useTemplateRef('sheetHeading')
 
 const countries = computed(() => [...game.countries].sort((a, b) => a.name.localeCompare(b.name, 'cs')))
+const selected = ref<Country | null>(null)
+let opener: HTMLElement | null = null
+
+const SKILL_LABEL: Record<QuestionType, string> = {
+  flag: 'Vlajka',
+  capital: 'Hlavní město',
+  map: 'Mapa',
+}
+
+function progressOf(country: Country) {
+  return topicProgress(game.collection, country)
+}
+
+function colorClip(country: Country) {
+  const { done, needed } = progressOf(country)
+  return `inset(0 ${100 - (done / needed) * 100}% 0 0)`
+}
+
+function skillsOf(country: Country) {
+  return skillsFor(country).map((skill) => ({
+    skill,
+    label: SKILL_LABEL[skill],
+    known: isKnown(game.collection, country.code, skill),
+  }))
+}
+
+function countryFromHistory() {
+  const code = typeof history.state?.country === 'string' ? history.state.country : null
+  return code ? (countries.value.find((country) => country.code === code) ?? null) : null
+}
+
+function openCountry(country: Country, event: MouseEvent) {
+  opener = event.currentTarget as HTMLElement
+  history.pushState({ collection: true, country: country.code }, '')
+  selected.value = country
+}
+
+function closeCountry() {
+  if (history.state?.country) history.back()
+  else selected.value = null
+}
+
+function onPop() {
+  selected.value = countryFromHistory()
+}
+
+function onKey(event: KeyboardEvent) {
+  if (event.key === 'Escape' && selected.value) {
+    event.preventDefault()
+    closeCountry()
+  }
+}
 
 onMounted(() => {
   window.scrollTo(0, 0)
   heading.value?.focus({ preventScroll: true })
+  window.addEventListener('popstate', onPop)
+  window.addEventListener('keydown', onKey)
+})
+onBeforeUnmount(() => {
+  document.documentElement.style.overflow = ''
+  window.removeEventListener('popstate', onPop)
+  window.removeEventListener('keydown', onKey)
+})
+
+watch(selected, async (country) => {
+  document.documentElement.style.overflow = country ? 'hidden' : ''
+  await nextTick()
+  if (country) sheetHeading.value?.focus({ preventScroll: true })
+  else opener?.focus({ preventScroll: true })
 })
 </script>
 
@@ -30,27 +98,121 @@ onMounted(() => {
     <p class="text-sea">Zemi získáš do sbírky, až ji správně poznáš podle vlajky, hlavního města i mapy.</p>
 
     <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4">
-      <li
-        v-for="c in countries"
-        :key="c.code"
-        class="rounded-xl bg-abyss p-2 text-center"
-        :class="topicProgress(game.collection, c).done ? '' : 'opacity-70'"
-      >
-        <span class="relative mx-auto block h-12 w-16 overflow-hidden rounded">
-          <img :src="`/flags/${c.flag}`" alt="" width="64" height="48" loading="lazy" class="h-full w-full object-cover grayscale" />
-          <img
-            :src="`/flags/${c.flag}`"
-            alt=""
-            width="64"
-            height="48"
-            loading="lazy"
-            class="absolute inset-0 h-full w-full object-cover"
-            :style="{ clipPath: `inset(0 ${100 - (topicProgress(game.collection, c).done / topicProgress(game.collection, c).needed) * 100}% 0 0)` }"
-          />
-        </span>
-        <p class="mt-1 truncate text-sm font-bold" :title="c.name">{{ c.name }}</p>
-        <p class="text-xs text-sea">{{ topicProgress(game.collection, c).done }}/{{ topicProgress(game.collection, c).needed }}</p>
+      <li v-for="c in countries" :key="c.code">
+        <button
+          type="button"
+          class="w-full rounded-xl bg-abyss p-2 text-center"
+          :class="progressOf(c).done ? '' : 'opacity-70'"
+          :aria-label="`${c.name}, ${progressOf(c).done} ze ${progressOf(c).needed}`"
+          @click="openCountry(c, $event)"
+        >
+          <span class="relative mx-auto block h-12 w-16 overflow-hidden rounded">
+            <img :src="`/flags/${c.flag}`" alt="" width="64" height="48" loading="lazy" class="h-full w-full object-cover grayscale" />
+            <img
+              :src="`/flags/${c.flag}`"
+              alt=""
+              width="64"
+              height="48"
+              loading="lazy"
+              class="absolute inset-0 h-full w-full object-cover"
+              :style="{ clipPath: colorClip(c) }"
+            />
+          </span>
+          <span class="mt-1 block truncate text-sm font-bold" :title="c.name">{{ c.name }}</span>
+          <span class="block text-xs text-sea">{{ progressOf(c).done }}/{{ progressOf(c).needed }}</span>
+        </button>
       </li>
     </ul>
   </main>
+
+  <Teleport to="body">
+    <Transition name="sheet">
+      <div v-if="selected" class="fixed inset-0 z-50 flex items-end justify-center bg-black/55" @click.self="closeCountry">
+        <section
+          class="w-full max-w-xl rounded-t-3xl bg-abyss px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="country-detail-title"
+        >
+          <div class="mx-auto mb-3 h-1.5 w-10 rounded-full bg-deep-2" aria-hidden="true" />
+          <div class="flex items-start gap-3">
+            <span class="relative block h-14 w-[4.75rem] shrink-0 overflow-hidden rounded">
+              <img :src="`/flags/${selected.flag}`" alt="" width="76" height="56" class="h-full w-full object-cover grayscale" />
+              <img
+                :src="`/flags/${selected.flag}`"
+                alt=""
+                width="76"
+                height="56"
+                class="absolute inset-0 h-full w-full object-cover"
+                :style="{ clipPath: colorClip(selected) }"
+              />
+            </span>
+            <div class="min-w-0 flex-1">
+              <h2 id="country-detail-title" ref="sheetHeading" tabindex="-1" class="text-2xl font-extrabold leading-tight">{{ selected.name }}</h2>
+              <p class="text-sea">{{ progressOf(selected).done }} ze {{ progressOf(selected).needed }}</p>
+            </div>
+            <button type="button" class="-mr-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep-2" aria-label="Zavřít" @click="closeCountry">
+              <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+          </div>
+
+          <ul class="mt-4 grid gap-2">
+            <li
+              v-for="item in skillsOf(selected)"
+              :key="item.skill"
+              class="flex items-center justify-between gap-3 rounded-xl px-3 py-3"
+              :class="item.known ? 'bg-good/25' : 'bg-deep-2'"
+            >
+              <span class="font-bold">{{ item.label }}</span>
+              <svg
+                v-if="item.known"
+                viewBox="0 0 24 24"
+                class="size-7 shrink-0 text-[#3dbe74]"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                role="img"
+                aria-label="Poznáno"
+              >
+                <path d="m5 13 5 5L20 7" />
+              </svg>
+              <svg
+                v-else
+                viewBox="0 0 24 24"
+                class="size-7 shrink-0 text-sea/45"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.25"
+                role="img"
+                aria-label="Ještě neuhodnuto"
+              >
+                <circle cx="12" cy="12" r="8" />
+              </svg>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </Transition>
+  </Teleport>
 </template>
+
+<style scoped>
+.sheet-enter-active,
+.sheet-leave-active {
+  transition: opacity 0.2s ease;
+}
+.sheet-enter-active section,
+.sheet-leave-active section {
+  transition: transform 0.2s ease;
+}
+.sheet-enter-from,
+.sheet-leave-to {
+  opacity: 0;
+}
+.sheet-enter-from section,
+.sheet-leave-to section {
+  transform: translateY(100%);
+}
+</style>
