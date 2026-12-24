@@ -1,3 +1,4 @@
+import { correctAnswerText, givenAnswerText, isCorrectAnswer } from './questions'
 import type { Mode, Player, Question, Session } from './types'
 
 // Pure functions: they take a session and return a new one. The screens and
@@ -24,7 +25,7 @@ export function submitAnswer(session: Session, playerId: string, option: number)
   const question = session.questions[session.current]
   if (session.phase !== 'question' || !given || !question) return session
   if (given.length > session.current) return session // already answered
-  if (!Number.isInteger(option) || option < 0 || option >= question.options.length) return session
+  if (!validAnswer(question, option)) return session
 
   const answers = { ...session.answers, [playerId]: [...given, option] }
   const everyoneAnswered = session.players.every((p) => answers[p.id]!.length > session.current)
@@ -37,13 +38,19 @@ export function nextQuestion(session: Session): Session {
   return { ...session, current: session.current + 1, phase: 'question' }
 }
 
+function validAnswer(question: Question, option: number) {
+  if (!Number.isInteger(option)) return false
+  if (question.type === 'neighbors') return option >= 0 && option <= 15
+  return option >= 0 && option < question.options.length
+}
+
 export function scoreOf(session: Session, playerId: string): number {
-  return (session.answers[playerId] ?? []).filter((a, i) => a === session.questions[i]!.correctIndex).length
+  return (session.answers[playerId] ?? []).filter((answer, i) => isCorrectAnswer(session.questions[i]!, answer)).length
 }
 
 export function mistakesOf(session: Session, playerId: string) {
   return (session.answers[playerId] ?? []).flatMap((option, i) => {
     const question = session.questions[i]!
-    return option === question.correctIndex ? [] : [{ question, answer: question.options[option]! }]
+    return isCorrectAnswer(question, option) ? [] : [{ question, answer: givenAnswerText(question, option), correct: correctAnswerText(question) }]
   })
 }

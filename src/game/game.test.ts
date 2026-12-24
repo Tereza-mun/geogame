@@ -25,7 +25,13 @@ describe('country data', () => {
     for (const c of countries) {
       expect(existsSync(`public/flags/${c.flag}`), c.flag).toBe(true)
       expect(existsSync(`public/maps/${c.code}.svg`), c.code).toBe(c.map)
+      expect(existsSync(`public/neighbors/${c.code}.svg`), c.code).toBe(c.neighbors.length > 0)
+      expect(existsSync(`public/neighbors/blind/${c.code}.svg`), c.code).toBe(c.neighbors.length > 0)
     }
+    expect(countries.find((c) => c.code === 'lk')?.neighbors).toEqual([])
+    expect(countries.find((c) => c.code === 'jp')?.neighbors).toEqual([])
+    expect(countries.find((c) => c.code === 'cz')?.neighbors).toEqual(['at', 'de', 'pl', 'sk'])
+    expect(countries.find((c) => c.code === 'in')?.neighbors).not.toContain('lk')
     const quiz = countries.filter((c) => c.currency)
     expect(quiz).toHaveLength(95)
     expect(countries.find((c) => c.code === 'ao')?.currency).toBe('')
@@ -160,6 +166,38 @@ describe('createRound', () => {
     expect(round.filter((question) => leftover.has(question.countryCode))).toHaveLength(leftover.size)
   })
 
+  it('asks which shown countries share a land border', () => {
+    const asked = new Set<string>()
+    for (let i = 0; i < 200; i++) {
+      for (const q of createRound('neighbors', `n${i}`, countries)) {
+        const country = countries.find((item) => item.code === q.countryCode)!
+        asked.add(q.countryCode)
+        expect(q.type).toBe('neighbors')
+        expect(country.neighbors.length).toBeGreaterThan(0)
+        expect(q.countryCode).not.toBe('lk')
+        expect(new Set(q.options).size).toBe(4)
+        expect(q.options).not.toContain(country.name)
+        const correct = q.options.filter((_, index) => ((q.correctMask ?? 0) & (1 << index)) !== 0)
+        const wrong = q.options.filter((_, index) => ((q.correctMask ?? 0) & (1 << index)) === 0)
+        expect(correct.length).toBeGreaterThan(0)
+        expect(correct.length).toBeLessThanOrEqual(3)
+        if (country.neighbors.length >= 2) expect(correct.length).toBeGreaterThanOrEqual(2)
+        else expect(correct.length).toBe(1)
+        expect(wrong.length).toBeGreaterThan(0)
+        for (const name of correct) {
+          const neighbor = countries.find((item) => item.name === name)!
+          expect(country.neighbors).toContain(neighbor.code)
+        }
+        for (const name of wrong) {
+          const other = countries.find((item) => item.name === name)!
+          expect(country.neighbors).not.toContain(other.code)
+        }
+      }
+    }
+    expect(asked.has('jp')).toBe(false)
+    expect(asked.has('lk')).toBe(false)
+  })
+
   it('never offers near-identical flags together', () => {
     for (let i = 0; i < 1000; i++) {
       for (const q of createRound('flag', `f${i}`, countries)) {
@@ -190,6 +228,20 @@ describe('session', () => {
     s = submitAnswer(s, 'a', (second!.correctIndex + 1) % 4)
     s = nextQuestion(s)
     expect(s.phase).toBe('finished')
+    expect(scoreOf(s, 'a')).toBe(1)
+    expect(mistakesOf(s, 'a')).toHaveLength(1)
+  })
+
+  it('scores a neighbour question only when every shown neighbour is selected', () => {
+    const questions = createRound('neighbors', 'mask', countries, 2)
+    let s = createSession({ seed: 's', mode: 'neighbors', questions, players: [{ id: 'a', name: 'a' }] })
+    const first = questions[0]!
+    const partial = first.correctMask! & ~(first.correctMask! & -first.correctMask!)
+    s = submitAnswer(s, 'a', first.correctMask!)
+    expect(s.phase).toBe('reveal')
+    s = nextQuestion(s)
+    s = submitAnswer(s, 'a', partial)
+    s = nextQuestion(s)
     expect(scoreOf(s, 'a')).toBe(1)
     expect(mistakesOf(s, 'a')).toHaveLength(1)
   })

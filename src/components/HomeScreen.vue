@@ -51,7 +51,7 @@ const collections = computed(() => [
 ])
 
 onMounted(() =>
-  setTimeout(() => ['flag', 'capital', 'map', 'currency', 'mix'].forEach((mode) => game.prepare(mode as Mode)), 200),
+  setTimeout(() => ['flag', 'capital', 'map', 'currency', 'neighbors', 'mix'].forEach((mode) => game.prepare(mode as Mode)), 200),
 )
 </script>
 
@@ -115,6 +115,20 @@ onMounted(() =>
             <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="m9 6 6 6-6 6" />
             </svg>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          class="flex min-h-14 w-full items-stretch overflow-hidden rounded-2xl bg-abyss text-left transition active:scale-[.98] hover:bg-[#071a20] short:min-h-12 land:min-h-0 land:flex-1"
+          @click="$emit('start', 'neighbors')"
+        >
+          <span class="grid w-14 shrink-0 place-items-center bg-sea text-deep short:w-12">
+            <QuizIcon mode="neighbors" icon-class="h-9 w-8 short:h-8 short:w-7" />
+          </span>
+          <span class="flex min-w-0 flex-1 flex-col justify-center px-3 py-2">
+            <span class="text-base font-bold leading-tight md:text-lg">Sousední země</span>
+            <span class="hidden truncate text-sm text-sea md:block">Urči sousední země</span>
           </span>
         </button>
 

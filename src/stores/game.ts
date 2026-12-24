@@ -62,15 +62,22 @@ export const useGameStore = defineStore('game', () => {
       }
       prepared.set(id, round)
     }
-    preloadImage(round.questions[0]?.image)
+    preloadQuestion(round.questions[0])
     return round
+  }
+
+  function preloadQuestion(question: Question | undefined) {
+    preloadImage(question?.image)
+    if (question?.type !== 'neighbors') return
+    preloadImage(`/neighbors/blind/${question.countryCode}.svg`)
+    preloadImage(`/neighbors/${question.countryCode}.svg`)
   }
 
   function preloadUpcoming() {
     if (!session.value) return
     const { questions, current } = session.value
-    preloadImage(questions[current + 1]?.image)
-    preloadImage(questions[current + 2]?.image)
+    preloadQuestion(questions[current + 1])
+    preloadQuestion(questions[current + 2])
   }
 
   function start(mode: Mode, continent?: Continent) {
@@ -96,7 +103,7 @@ export const useGameStore = defineStore('game', () => {
     session.value = submitAnswer(before, ME.id, option)
     if (session.value === before || session.value.phase !== 'reveal') return
     const current = session.value.questions[session.value.current]!
-    if (option !== current.correctIndex) return
+    if (current.type === 'neighbors' || option !== current.correctIndex) return
     const country = countries.find((c) => c.code === current.countryCode)
     const wasCollected = country ? isCollected(collection.value, country) : false
     collection.value = recordCorrect(collection.value, current.countryCode, current.type)

@@ -200,6 +200,8 @@ await mkdir(new URL('src/data/', root), { recursive: true })
 const countries = []
 const totals = { flags: 0, maps: 0 }
 const noMap = []
+const by3 = new Map(all.map((country) => [country.cca3, country]))
+const quizCodes = new Set(selected.map((country) => country.cca2.toLowerCase()))
 for (const c of selected) {
   const code = c.cca2.toLowerCase()
   if (!(c.cca2 in capitals)) throw new Error(`Missing Czech capital for ${c.cca2}`)
@@ -224,6 +226,13 @@ for (const c of selected) {
     subregion: c.subregion,
     flag: `${code}.${flag.ext}`,
     map: Boolean(map),
+    neighbors:
+      c.cca2 === 'LK'
+        ? []
+        : (c.borders ?? [])
+            .map((code) => by3.get(code)?.cca2.toLowerCase())
+            .filter((code) => code && quizCodes.has(code) && code !== 'lk')
+            .sort(),
   })
 }
 countries.sort((a, b) => a.code.localeCompare(b.code))

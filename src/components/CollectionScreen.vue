@@ -79,7 +79,7 @@ let opener: HTMLElement | null = null
 
 const TOP_AFTER = 280
 
-const SKILL_LABEL: Record<QuestionType, string> = {
+const SKILL_LABEL: Record<Exclude<QuestionType, 'neighbors'>, string> = {
   flag: 'Vlajka',
   capital: 'Hlavní město',
   map: 'Mapa',
@@ -107,7 +107,7 @@ function cardLabel(country: Country) {
 function skillsOf(country: Country) {
   return skillsFor(country).map((skill) => ({
     skill,
-    label: SKILL_LABEL[skill],
+    label: skill === 'neighbors' ? '' : SKILL_LABEL[skill],
     known: isKnown(game.collection, country.code, skill),
   }))
 }

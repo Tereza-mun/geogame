@@ -18,7 +18,23 @@ export function isEligible(country: Country, type: QuestionType): boolean {
   if (type === 'map') return country.map
   if (type === 'capital') return country.capital !== null
   if (type === 'currency') return country.currency.length > 0
+  if (type === 'neighbors') return country.neighbors.length > 0
   return true
+}
+
+export function isCorrectAnswer(question: Question, answer: number) {
+  return question.type === 'neighbors' ? answer === question.correctMask : answer === question.correctIndex
+}
+
+export function correctAnswerText(question: Question) {
+  if (question.type !== 'neighbors') return question.options[question.correctIndex] ?? ''
+  return question.options.filter((_, index) => ((question.correctMask ?? 0) & (1 << index)) !== 0).join(', ')
+}
+
+export function givenAnswerText(question: Question, answer: number) {
+  if (question.type !== 'neighbors') return question.options[answer] ?? ''
+  const picked = question.options.filter((_, index) => (answer & (1 << index)) !== 0)
+  return picked.length ? picked.join(', ') : 'Žádná'
 }
 
 function clashes(a: Country, b: Country, type: QuestionType): boolean {
@@ -54,7 +70,40 @@ function pickWrongCountries(target: Country, pool: Country[], type: QuestionType
   return [...near, ...sameRegion, ...elsewhere].slice(0, 3)
 }
 
+function createNeighborQuestion(target: Country, countries: Country[], random: Random): Question {
+  const neighbors = shuffle(
+    countries.filter((country) => target.neighbors.includes(country.code)),
+    random,
+  )
+  // One shown neighbour would make this the same single-answer tap as the flag quiz.
+  // Countries with only one neighbour still have to use that one.
+  const maxCorrect = Math.min(3, neighbors.length)
+  const minCorrect = Math.min(2, maxCorrect)
+  const correctCount = minCorrect + Math.floor(random() * (maxCorrect - minCorrect + 1))
+  const correct = neighbors.slice(0, correctCount)
+  const others = shuffle(
+    countries.filter((country) => country.code !== target.code && !target.neighbors.includes(country.code)),
+    random,
+  )
+  const near = others.filter((country) => country.subregion === target.subregion)
+  const sameRegion = others.filter((country) => country.region === target.region && country.subregion !== target.subregion)
+  const elsewhere = others.filter((country) => country.region !== target.region)
+  const wrong = [...near, ...sameRegion, ...elsewhere].slice(0, 4 - correct.length)
+  const options = shuffle([...correct, ...wrong], random)
+  const correctMask = options.reduce((mask, country, index) => (target.neighbors.includes(country.code) ? mask | (1 << index) : mask), 0)
+  return {
+    type: 'neighbors',
+    countryCode: target.code,
+    countryName: target.name,
+    options: options.map((country) => country.name),
+    correctIndex: options.findIndex((country) => target.neighbors.includes(country.code)),
+    correctMask,
+    image: `/flags/${target.flag}`,
+  }
+}
+
 function createQuestion(target: Country, type: QuestionType, countries: Country[], random: Random): Question {
+  if (type === 'neighbors') return createNeighborQuestion(target, countries, random)
   const pool = countries.filter((c) => isEligible(c, type))
   const options = shuffle([target, ...pickWrongCountries(target, pool, type, random)], random)
   return {

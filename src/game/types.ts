@@ -1,4 +1,4 @@
-export type QuestionType = 'flag' | 'capital' | 'map' | 'currency'
+export type QuestionType = 'flag' | 'capital' | 'map' | 'currency' | 'neighbors'
 export type Mode = QuestionType | 'mix' | 'continent'
 export type Continent = 'Europe' | 'Asia' | 'Africa' | 'Americas' | 'Oceania'
 
@@ -15,6 +15,8 @@ export interface Country {
   flag: string
   /** Whether /maps/<code>.svg exists */
   map: boolean
+  /** Land neighbours that are also in the quiz. Empty when this quiz does not ask about the country. */
+  neighbors: string[]
 }
 
 export interface Question {
@@ -23,6 +25,8 @@ export interface Question {
   countryName: string
   options: string[]
   correctIndex: number
+  /** For neighbour questions: bit mask of the correct options. */
+  correctMask?: number
   image: string
 }
 
