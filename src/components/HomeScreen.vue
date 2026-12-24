@@ -1,16 +1,27 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import AvatarIcon from './AvatarIcon.vue'
 import CurrencyIcon from './CurrencyIcon.vue'
 import QuizIcon from './QuizIcon.vue'
 import type { CollectionTheme } from '../game/collection'
 import type { Mode } from '../game/types'
+import { winRate } from '../lib/matchStats'
 import type { Profile } from '../lib/profile'
 import { useGameStore } from '../stores/game'
 
 defineProps<{ profile: Profile }>()
 defineEmits<{ start: [mode: Mode]; collection: [theme: CollectionTheme]; continents: [] }>()
 const game = useGameStore()
+const showStats = ref(false)
+const rate = computed(() => winRate(game.matches ?? { wins: 0, played: 0, ties: 0 }))
+
+function closeStats() {
+  showStats.value = false
+}
+
+function onStatsKey(event: KeyboardEvent) {
+  if (event.key === 'Escape') closeStats()
+}
 
 const themes: { mode: Mode; title: string; text: string }[] = [
   { mode: 'flag', title: 'Vlajky', text: 'Najdi zemi podle vlajky' },
@@ -58,19 +69,36 @@ const collections = computed(() => [
   },
 ])
 
-onMounted(() =>
-  setTimeout(() => ['flag', 'capital', 'map', 'currency', 'neighbors', 'mix'].forEach((mode) => game.prepare(mode as Mode)), 200),
-)
+onMounted(() => {
+  window.scrollTo(0, 0)
+  window.addEventListener('keydown', onStatsKey)
+  setTimeout(() => ['flag', 'capital', 'map', 'currency', 'neighbors', 'mix'].forEach((mode) => game.prepare(mode as Mode)), 200)
+})
+onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
 </script>
 
 <template>
   <main class="screen home gap-3 short:gap-2 land:gap-1 md:justify-center md:gap-5">
     <header class="flex shrink-0 items-center justify-between gap-3">
       <h1 class="text-4xl font-extrabold tracking-tight short:text-3xl land:text-3xl md:text-5xl">Zeměkvíz</h1>
-      <p class="flex min-w-0 max-w-[45%] items-center gap-2">
+      <div class="flex min-w-0 max-w-[58%] items-center gap-2">
         <AvatarIcon :avatar="profile.avatar" icon-class="size-8 shrink-0 md:size-10" />
         <span class="truncate text-sm font-extrabold md:text-base">{{ profile.name }}</span>
-      </p>
+        <button
+          v-if="(game.matches?.played ?? 0) > 0"
+          type="button"
+          class="flex shrink-0 items-center gap-1 rounded-full bg-abyss px-1.5 py-1 text-sun"
+          :aria-label="`Výhry: ${game.matches?.wins ?? 0}. Zobrazit statistiky zápasů`"
+          @click="showStats = true"
+        >
+          <svg viewBox="0 0 64 64" class="size-5 shrink-0" aria-hidden="true">
+            <path fill="#ffc84a" d="M20 8h24v6h8a8 8 0 0 1-8 12.6A14 14 0 0 1 34 38v6h8v6H22v-6h8v-6a14 14 0 0 1-10-11.4A8 8 0 0 1 12 14h8V8z" />
+            <path fill="#e4572e" d="M24 50h16v6H24z" />
+            <path fill="none" stroke="#12363f" stroke-width="2.5" d="M20 14h-6a4 4 0 0 0 4 8M44 14h6a4 4 0 0 1-4 8" />
+          </svg>
+          <span class="pr-0.5 text-sm font-extrabold tabular-nums text-paper">{{ game.matches?.wins ?? 0 }}</span>
+        </button>
+      </div>
     </header>
 
     <div class="flex min-h-0 flex-col gap-4 overflow-y-auto land:grid land:min-h-0 land:flex-1 land:grid-cols-[minmax(0,1.35fr)_minmax(16rem,0.9fr)] land:gap-3 land:overflow-hidden md:overflow-visible short:gap-3">
@@ -211,5 +239,43 @@ onMounted(() =>
         </button>
       </div>
     </section>
+
+    <div
+      v-if="showStats"
+      class="fixed inset-0 z-40 grid place-items-end bg-abyss/70 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-8 sm:place-items-center"
+      @click.self="closeStats"
+    >
+      <section class="w-full max-w-sm rounded-3xl bg-deep-2 px-4 py-4 text-paper" role="dialog" aria-modal="true" aria-labelledby="match-stats-title">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 id="match-stats-title" class="text-xl font-extrabold">Tvoje zápasy</h2>
+            <p class="mt-1 text-sea">Vyhrané zápasy: {{ game.matches?.wins ?? 0 }} z {{ game.matches?.played ?? 0 }}.</p>
+          </div>
+          <button type="button" class="grid size-10 shrink-0 place-items-center rounded-full hover:bg-deep" aria-label="Zavřít" @click="closeStats">
+            <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        <dl class="mt-4 grid grid-cols-2 gap-2">
+          <div class="rounded-2xl bg-abyss px-3 py-2">
+            <dt class="text-sm text-sea">Výhry</dt>
+            <dd class="text-2xl font-extrabold tabular-nums">{{ game.matches?.wins ?? 0 }}</dd>
+          </div>
+          <div class="rounded-2xl bg-abyss px-3 py-2">
+            <dt class="text-sm text-sea">Zápasy</dt>
+            <dd class="text-2xl font-extrabold tabular-nums">{{ game.matches?.played ?? 0 }}</dd>
+          </div>
+          <div class="rounded-2xl bg-abyss px-3 py-2">
+            <dt class="text-sm text-sea">Remízy</dt>
+            <dd class="text-2xl font-extrabold tabular-nums">{{ game.matches?.ties ?? 0 }}</dd>
+          </div>
+          <div class="rounded-2xl bg-abyss px-3 py-2">
+            <dt class="text-sm text-sea">Úspěšnost</dt>
+            <dd class="text-2xl font-extrabold tabular-nums">{{ rate }} %</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
   </main>
 </template>

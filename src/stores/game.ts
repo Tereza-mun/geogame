@@ -11,6 +11,7 @@ import { bestOf, loadBestScores, saveBestScores, withBest } from '../lib/bestSco
 import { preloadImage } from '../lib/preload'
 import { loadRecent, recentFor, recentKey, rememberRound, saveRecent } from '../lib/recentRounds'
 import { loadRoundLength, saveRoundLength, type RoundLength } from '../lib/roundLength'
+import { loadMatchStats, saveMatchStats, withMatch } from '../lib/matchStats'
 
 const countries: Country[] = data
 const ME = 'me'
@@ -26,6 +27,7 @@ export const useGameStore = defineStore('game', () => {
   const players = ref<Player[]>([{ id: ME, name: 'Já' }])
   const collection = ref<Collection>(loadCollection())
   const recent = ref(loadRecent())
+  const matches = ref(loadMatchStats())
   /** Countries that became fully collected during the round that just finished. */
   const newlyCollected = ref<Country[]>([])
   /** True only for the round that finished the whole collection. */
@@ -184,7 +186,8 @@ export const useGameStore = defineStore('game', () => {
     if (!session.value) return
     session.value = nextQuestion(session.value)
     if (session.value.phase === 'finished') {
-      if (!duo.value) recordScore(session.value.mode, length.value, session.value.continent)
+      if (duo.value) recordMatch()
+      else recordScore(session.value.mode, length.value, session.value.continent)
     } else preloadUpcoming()
   }
 
@@ -196,6 +199,12 @@ export const useGameStore = defineStore('game', () => {
     saveBestScores(best.value)
   }
 
+  function recordMatch() {
+    if (!session.value) return
+    matches.value = withMatch(matches.value, scoreOf(session.value, ME), scoreOf(session.value, OPPONENT))
+    saveMatchStats(matches.value)
+  }
+
   function bestFor(mode: Mode, continent?: Continent) {
     return bestOf(best.value, mode, length.value, continent)
   }
@@ -205,7 +214,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    session, best, isNewBest, length, duo, players, collection, newlyCollected, justCompletedCollection, collected, flags, maps, capitals, currencies, neighbors, continents, collectionComplete, countries,
+    session, best, isNewBest, length, duo, players, collection, matches, newlyCollected, justCompletedCollection, collected, flags, maps, capitals, currencies, neighbors, continents, collectionComplete, countries,
     question, answer, score, mistakes, currentPlayer, playerTurn,
     setLength, setPlayers, prepare, start, choose, next, bestFor, quit,
   }
