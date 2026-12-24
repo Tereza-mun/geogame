@@ -33,6 +33,7 @@ export interface Question {
 export interface Player {
   id: string
   name: string
+  avatar?: string
 }
 
 /**
@@ -46,7 +47,9 @@ export interface Session {
   continent?: Continent
   questions: Question[]
   players: Player[]
-  /** Chosen option per question, for each player id */
+  /** Player id whose turn it is for each question. */
+  owners: string[]
+  /** Chosen option per question, for each player id. Only that question's owner fills the slot. */
   answers: Record<string, number[]>
   current: number
   phase: 'question' | 'reveal' | 'finished'

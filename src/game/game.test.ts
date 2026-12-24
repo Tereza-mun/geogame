@@ -252,12 +252,26 @@ describe('session', () => {
     expect(mistakesOf(s, 'a')).toHaveLength(1)
   })
 
-  it('waits for every player before revealing', () => {
-    let s = start(['a', 'b'])
-    s = submitAnswer(s, 'a', 0)
-    expect(s.phase).toBe('question')
-    expect(nextQuestion(s)).toBe(s)
-    s = submitAnswer(s, 'b', 1)
+  it('lets only the player whose turn it is answer', () => {
+    let s = createSession({
+      seed: 's',
+      mode: 'mix',
+      questions: createRound('mix', 's', countries, 2),
+      players: [
+        { id: 'a', name: 'a' },
+        { id: 'b', name: 'b' },
+      ],
+      owners: ['a', 'b'],
+    })
+    expect(submitAnswer(s, 'b', 0)).toBe(s)
+    s = submitAnswer(s, 'a', s.questions[0]!.correctIndex)
     expect(s.phase).toBe('reveal')
+    s = nextQuestion(s)
+    s = submitAnswer(s, 'b', (s.questions[1]!.correctIndex + 1) % 4)
+    s = nextQuestion(s)
+    expect(s.phase).toBe('finished')
+    expect(scoreOf(s, 'a')).toBe(1)
+    expect(scoreOf(s, 'b')).toBe(0)
+    expect(mistakesOf(s, 'b')).toHaveLength(1)
   })
 })

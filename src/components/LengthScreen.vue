@@ -35,6 +35,7 @@ onMounted(() => {
       <div class="min-w-0 flex-1">
         <h1 ref="heading" tabindex="-1" class="text-2xl font-extrabold">{{ title }}</h1>
         <p class="text-sea">Vyber počet otázek</p>
+        <p class="mt-1 text-sm text-sea">Správné odpovědi se zapíšou do tvé sbírky.</p>
       </div>
     </header>
 

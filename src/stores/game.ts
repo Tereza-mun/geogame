@@ -4,21 +4,26 @@ import data from '../data/countries.json'
 import { collectedCount, continentTotals, isCollected, loadCollection, recordCorrect, saveCollection, skillTotals, type Collection } from '../game/collection'
 import { createRound, isCorrectAnswer } from '../game/questions'
 import { createSeed } from '../game/random'
-import { createSession, mistakesOf, nextQuestion, scoreOf, submitAnswer } from '../game/session'
+import { createSession, mistakesOf, nextQuestion, ownerOf, questionsFor, scoreOf, submitAnswer } from '../game/session'
 import type { Continent, Country, Mode, Player, Question, Session } from '../game/types'
+import type { Profile } from '../lib/profile'
 import { bestOf, loadBestScores, saveBestScores, withBest } from '../lib/bestScores'
 import { preloadImage } from '../lib/preload'
 import { loadRecent, recentFor, recentKey, rememberRound, saveRecent } from '../lib/recentRounds'
 import { loadRoundLength, saveRoundLength, type RoundLength } from '../lib/roundLength'
 
 const countries: Country[] = data
-const ME: Player = { id: 'me', name: 'Já' }
+const ME = 'me'
+const OPPONENT = 'opponent'
+export const DUO_QUESTIONS = 10
 
 export const useGameStore = defineStore('game', () => {
   const session = shallowRef<Session | null>(null)
   const best = ref(loadBestScores())
   const isNewBest = ref(false)
   const length = ref<RoundLength>(loadRoundLength())
+  const duo = ref(false)
+  const players = ref<Player[]>([{ id: ME, name: 'Já' }])
   const collection = ref<Collection>(loadCollection())
   const recent = ref(loadRecent())
   /** Countries that became fully collected during the round that just finished. */
@@ -30,9 +35,25 @@ export const useGameStore = defineStore('game', () => {
   const prepared = new Map<string, { seed: string; questions: Question[] }>()
 
   const question = computed(() => session.value?.questions[session.value.current] ?? null)
-  const answer = computed(() => session.value?.answers[ME.id]?.[session.value.current] ?? null)
-  const score = computed(() => (session.value ? scoreOf(session.value, ME.id) : 0))
-  const mistakes = computed(() => (session.value ? mistakesOf(session.value, ME.id) : []))
+  const currentPlayer = computed(() => {
+    if (!session.value) return players.value[0] ?? null
+    const id = ownerOf(session.value)
+    return session.value.players.find((player) => player.id === id) ?? null
+  })
+  const answer = computed(() => {
+    if (!session.value || !currentPlayer.value) return null
+    return session.value.answers[currentPlayer.value.id]?.[session.value.current] ?? null
+  })
+  const score = computed(() => (session.value ? scoreOf(session.value, ME) : 0))
+  const mistakes = computed(() => (session.value ? mistakesOf(session.value, ME) : []))
+  const playerTurn = computed(() => {
+    if (!session.value || !currentPlayer.value) return { number: 1, total: 1 }
+    const id = currentPlayer.value.id
+    return {
+      number: session.value.owners.slice(0, session.value.current + 1).filter((owner) => owner === id).length,
+      total: questionsFor(session.value, id),
+    }
+  })
   const collected = computed(() => collectedCount(collection.value, countries))
   const flags = computed(() => skillTotals(collection.value, countries, 'flag'))
   const maps = computed(() => skillTotals(collection.value, countries, 'map'))
@@ -48,23 +69,37 @@ export const useGameStore = defineStore('game', () => {
     prepared.clear()
   }
 
-  function roundId(mode: Mode, continent?: Continent) {
-    return continent ? `continent:${continent}:${length.value}` : `${mode}:${length.value}`
+  function roundId(mode: Mode, continent?: Continent, count = length.value) {
+    return continent ? `continent:${continent}:${count}` : `${mode}:${count}`
+  }
+
+  function makeRound(mode: Mode, continent: Continent | undefined, count: number, salt: string) {
+    const seed = createSeed() + salt
+    return {
+      seed,
+      questions: createRound(mode, seed, countries, count, continent, recentFor(recent.value, recentKey(mode, continent))),
+    }
   }
 
   function prepare(mode: Mode, continent?: Continent) {
     const id = roundId(mode, continent)
     let round = prepared.get(id)
     if (!round) {
-      const seed = createSeed()
-      round = {
-        seed,
-        questions: createRound(mode, seed, countries, length.value, continent, recentFor(recent.value, recentKey(mode, continent))),
-      }
+      round = makeRound(mode, continent, length.value, '')
       prepared.set(id, round)
     }
     preloadQuestion(round.questions[0])
     return round
+  }
+
+  function setPlayers(host: Profile, opponent?: Profile | null) {
+    duo.value = Boolean(opponent)
+    players.value = opponent
+      ? [
+          { id: ME, name: host.name, avatar: host.avatar },
+          { id: OPPONENT, name: opponent.name, avatar: opponent.avatar },
+        ]
+      : [{ id: ME, name: host.name, avatar: host.avatar }]
   }
 
   function preloadQuestion(question: Question | undefined) {
@@ -82,27 +117,55 @@ export const useGameStore = defineStore('game', () => {
   }
 
   function start(mode: Mode, continent?: Continent) {
-    const round = prepare(mode, continent)
-    prepared.delete(roundId(mode, continent))
+    const count = duo.value ? DUO_QUESTIONS : length.value
+    const first = duo.value ? makeRound(mode, continent, count, 'a') : prepare(mode, continent)
+    if (!duo.value) prepared.delete(roundId(mode, continent))
+    const second = duo.value
+      ? {
+          seed: createSeed() + 'b',
+          questions: createRound(
+            mode,
+            createSeed() + 'b',
+            countries,
+            count,
+            continent,
+            [...recentFor(recent.value, recentKey(mode, continent)), first.questions.map((question) => question.countryCode)],
+          ),
+        }
+      : null
+    const paired = second ? Math.min(first.questions.length, second.questions.length) : first.questions.length
+    const questions = second
+      ? first.questions.slice(0, paired).flatMap((question, index) => [question, second.questions[index]!])
+      : first.questions
+    const owners = second ? questions.map((_, index) => (index % 2 === 0 ? ME : OPPONENT)) : questions.map(() => ME)
     recent.value = rememberRound(
       recent.value,
       recentKey(mode, continent),
-      round.questions.map((question) => question.countryCode),
+      questions.map((question) => question.countryCode),
     )
     saveRecent(recent.value)
     isNewBest.value = false
     newlyCollected.value = []
     justCompletedCollection.value = false
     collectionWasComplete = collectionComplete.value
-    session.value = createSession({ ...round, mode, continent, players: [ME] })
+    session.value = createSession({
+      seed: first.seed,
+      questions,
+      owners,
+      mode,
+      continent,
+      players: players.value,
+    })
     preloadUpcoming()
   }
 
   function choose(option: number) {
-    if (!session.value) return
+    if (!session.value || !currentPlayer.value) return
     const before = session.value
-    session.value = submitAnswer(before, ME.id, option)
+    session.value = submitAnswer(before, currentPlayer.value.id, option)
     if (session.value === before || session.value.phase !== 'reveal') return
+    // Two-player answers stay in the match score and do not fill the collection.
+    if (duo.value) return
     const current = session.value.questions[session.value.current]!
     if (!isCorrectAnswer(current, option)) return
     const country = countries.find((c) => c.code === current.countryCode)
@@ -121,7 +184,7 @@ export const useGameStore = defineStore('game', () => {
     if (!session.value) return
     session.value = nextQuestion(session.value)
     if (session.value.phase === 'finished') {
-      recordScore(session.value.mode, length.value, session.value.continent)
+      if (!duo.value) recordScore(session.value.mode, length.value, session.value.continent)
     } else preloadUpcoming()
   }
 
@@ -142,8 +205,8 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    session, best, isNewBest, length, collection, newlyCollected, justCompletedCollection, collected, flags, maps, capitals, currencies, neighbors, continents, collectionComplete, countries,
-    question, answer, score, mistakes,
-    setLength, prepare, start, choose, next, bestFor, quit,
+    session, best, isNewBest, length, duo, players, collection, newlyCollected, justCompletedCollection, collected, flags, maps, capitals, currencies, neighbors, continents, collectionComplete, countries,
+    question, answer, score, mistakes, currentPlayer, playerTurn,
+    setLength, setPlayers, prepare, start, choose, next, bestFor, quit,
   }
 })

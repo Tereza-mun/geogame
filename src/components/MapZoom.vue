@@ -52,10 +52,12 @@ function fit() {
   let width = maxW
   let height = (width * 3) / 4
   // On a portrait phone the map stays as wide as the answers. A short slot shortens it instead.
+  // Landscape keeps the answer width too, so a short screen does not shrink the map into a stamp.
   const portraitPhone = window.matchMedia('(max-width: 639px) and (orientation: portrait)').matches
+  const landscapePhone = window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches
   if (height > maxH) {
     height = maxH
-    if (!portraitPhone) width = (height * 4) / 3
+    if (!portraitPhone && !landscapePhone) width = (height * 4) / 3
   }
   frameSize.value = { width: `${width}px`, height: `${height}px` }
 }

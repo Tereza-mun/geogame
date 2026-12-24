@@ -2,8 +2,10 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { correctAnswerText, isCorrectAnswer } from '../game/questions'
 import type { QuestionType } from '../game/types'
+import { isAvatarId } from '../lib/profile'
 import { preloadImage } from '../lib/preload'
 import { useGameStore } from '../stores/game'
+import AvatarIcon from './AvatarIcon.vue'
 import MapZoom from './MapZoom.vue'
 
 defineEmits<{ quit: [] }>()
@@ -12,8 +14,10 @@ const heading = useTemplateRef('heading')
 const nextButton = useTemplateRef('nextButton')
 
 const question = computed(() => game.question!)
-const total = computed(() => game.session!.questions.length)
-const number = computed(() => game.session!.current + 1)
+const duo = computed(() => game.duo)
+const total = computed(() => (duo.value ? game.playerTurn.total : game.session!.questions.length))
+const number = computed(() => (duo.value ? game.playerTurn.number : game.session!.current + 1))
+const playerAvatar = computed(() => (isAvatarId(game.currentPlayer?.avatar) ? game.currentPlayer.avatar : null))
 const revealed = computed(() => game.session!.phase === 'reveal')
 const isCorrect = computed(() => game.answer !== null && isCorrectAnswer(question.value, game.answer))
 const picked = ref(0)
@@ -130,22 +134,36 @@ watch(
 
 <template>
   <main
-    class="screen h-dvh gap-3 short:gap-2"
-    :class="neighbors && 'land:grid land:max-w-5xl land:grid-cols-[minmax(0,1.15fr)_minmax(17rem,22rem)] land:grid-rows-[auto_minmax(0,1fr)] land:gap-x-5 land:gap-y-2 land:overflow-hidden'"
+    class="screen h-dvh gap-3 short:gap-2 land:pt-2 land:pb-2"
+    :class="[
+      neighbors && (duo
+        ? 'land:grid land:max-w-5xl land:grid-cols-[minmax(0,1.15fr)_minmax(17rem,22rem)] land:grid-rows-[auto_auto_minmax(0,1fr)] land:gap-x-5 land:gap-y-2 land:overflow-hidden'
+        : 'land:grid land:max-w-5xl land:grid-cols-[minmax(0,1.15fr)_minmax(17rem,22rem)] land:grid-rows-[auto_minmax(0,1fr)] land:gap-x-5 land:gap-y-2 land:overflow-hidden'),
+      duo && 'gap-2 overflow-hidden',
+      !neighbors && 'land:gap-2 land:overflow-hidden',
+    ]"
   >
-    <header class="flex items-center gap-3" :class="neighbors && 'land:col-span-2'">
+    <header class="flex shrink-0 items-center gap-3" :class="neighbors && 'land:col-span-2'">
       <button type="button" class="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep-2" aria-label="Ukončit hru" @click="$emit('quit')">
         <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
       </button>
-      <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-deep-2" role="progressbar" aria-label="Průběh hry" aria-valuemin="0" :aria-valuemax="total" :aria-valuenow="number">
+      <div v-if="!duo" class="h-2.5 flex-1 overflow-hidden rounded-full bg-deep-2" role="progressbar" aria-label="Průběh hry" aria-valuemin="0" :aria-valuemax="total" :aria-valuenow="number">
         <div class="h-full origin-left rounded-full bg-sun transition-transform duration-300" :style="{ transform: `scaleX(${number / total})` }" />
       </div>
-      <span class="shrink-0 font-bold tabular-nums">{{ number }}/{{ total }}</span>
+      <div v-else class="hidden h-2.5 flex-1 overflow-hidden rounded-full bg-deep-2 sm:block short:hidden land:hidden" role="progressbar" aria-label="Průběh hry" aria-valuemin="0" :aria-valuemax="total" :aria-valuenow="number">
+        <div class="h-full origin-left rounded-full bg-sun transition-transform duration-300" :style="{ transform: `scaleX(${number / total})` }" />
+      </div>
+      <span class="ml-auto shrink-0 font-bold tabular-nums">{{ number }} / {{ total }}</span>
     </header>
+
+    <p v-if="duo && game.currentPlayer" class="flex shrink-0 items-center gap-2" :class="neighbors && 'land:col-span-2'">
+      <AvatarIcon v-if="playerAvatar" :avatar="playerAvatar" icon-class="size-8 shrink-0" />
+      <span class="truncate text-lg font-extrabold">{{ game.currentPlayer.name }}</span>
+    </p>
 
     <div
       class="flex flex-col"
-      :class="neighbors ? 'gap-2' : 'gap-3 short:gap-2'"
+      :class="neighbors ? 'gap-2' : named ? 'shrink-0 gap-2' : 'min-h-0 flex-1 gap-2 land:gap-1'"
     >
     <h2
       v-if="neighbors"
@@ -181,7 +199,7 @@ watch(
 
     <div
       class="flex items-center justify-center"
-      :class="neighbors ? 'w-full' : named ? 'shrink-0 py-1' : 'min-h-20 flex-1 sm:max-h-104'"
+      :class="neighbors ? 'w-full' : named ? 'shrink-0 py-1' : 'min-h-0 flex-1 land:min-h-0'"
     >
       <MapZoom
         v-if="question.type === 'map'"
@@ -210,7 +228,7 @@ watch(
         height="480"
         fetchpriority="high"
         class="aspect-4/3 rounded-xl"
-        :class="named ? 'h-20 w-auto short:h-16 sm:h-24' : 'h-auto max-h-full w-auto max-w-full'"
+        :class="named ? 'h-20 w-auto short:h-16 sm:h-24' : 'h-auto max-h-full w-auto max-w-full land:h-full land:w-auto'"
       />
     </div>
 
@@ -224,18 +242,18 @@ watch(
       v-if="!named && !neighbors"
       ref="heading"
       tabindex="-1"
-      class="text-center text-xl font-bold leading-tight text-balance"
+      class="shrink-0 text-center text-xl font-bold leading-tight text-balance"
     >
       {{ PROMPTS[question.type] }}
     </h2>
     </div>
 
     <div ref="neighborAnswers" class="flex shrink-0 flex-col gap-2" :class="neighbors && 'mt-1 land:mt-0 land:self-center'">
-    <ul class="grid gap-2 short:gap-1.5 sm:grid-cols-2 sm:gap-3" :class="[named && 'mt-2', neighbors && 'land:grid-cols-1']">
+    <ul class="grid gap-2 short:gap-1.5 sm:grid-cols-2 sm:gap-3" :class="[named && 'mt-2', neighbors ? 'land:grid-cols-1' : 'land:grid-cols-2']">
       <li v-for="(option, i) in question.options" :key="`${number}-${i}`">
         <button
           type="button"
-          class="flex min-h-13 short:min-h-11 w-full items-center justify-between gap-2 rounded-xl px-4 py-2 text-left text-lg font-semibold leading-tight transition sm:min-h-16"
+          class="flex min-h-13 short:min-h-11 land:min-h-10 w-full items-center justify-between gap-2 rounded-xl px-4 py-2 text-left text-lg font-semibold leading-tight transition sm:min-h-16 land:py-1 land:text-base"
           :class="OPTION_CLASS[optionState(i)]"
           :aria-disabled="revealed"
           :aria-pressed="neighbors ? (revealed ? ((game.answer ?? 0) & (1 << i)) !== 0 : (picked & (1 << i)) !== 0) : undefined"
@@ -250,9 +268,9 @@ watch(
     </ul>
 
     <!-- Space is always reserved so nothing jumps when the button appears. -->
-    <div class="h-14 shrink-0 short:h-12">
+    <div class="h-14 shrink-0 short:h-12 land:h-10">
       <button v-if="revealed" ref="nextButton" type="button" class="h-full w-full rounded-xl bg-sun text-lg font-bold text-deep transition active:scale-[.98]" @click="game.next()">
-        {{ number === total ? 'Zobrazit výsledek' : 'Další otázka' }}
+        {{ game.session!.current + 1 === game.session!.questions.length ? 'Zobrazit výsledek' : 'Další otázka' }}
       </button>
       <button v-else-if="neighbors" type="button" class="h-full w-full rounded-xl bg-sun text-lg font-bold text-deep transition active:scale-[.98]" @click="confirmNeighbors()">
         Potvrdit
