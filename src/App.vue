@@ -39,6 +39,7 @@ function saveWelcome(next: Profile) {
   profile.value = next
 }
 function askPlayers(mode: Mode, continent?: Continent) {
+  walkingHome = false
   pending.value = { mode, continent }
   pickingPlayers.value = true
   pickingOpponent.value = false
@@ -86,54 +87,70 @@ function startWithLength(length: RoundLength) {
   game.start(mode, continent)
 }
 function openCollection(theme: CollectionTheme) {
+  walkingHome = false
   history.pushState({ collection: true, theme }, '')
   collectionTheme.value = theme
   collectionContinent.value = null
   showCollection.value = true
 }
 function openContinentCollection(continent: Continent) {
+  walkingHome = false
   history.pushState({ collection: true, theme: 'continent', continent }, '')
   collectionContinent.value = continent
 }
 function openContinents() {
+  walkingHome = false
   history.pushState({ continents: true }, '')
   showContinents.value = true
 }
 function startContinent(continent: Continent) {
   askPlayers('continent', continent)
 }
+function isAppScreen(state: typeof history.state) {
+  return Boolean(state?.playing || state?.collection || state?.continents || state?.lengthPick || state?.playersPick || state?.opponentPick || state?.country)
+}
+function showHome() {
+  game.quit()
+  pending.value = null
+  pickingPlayers.value = false
+  pickingOpponent.value = false
+  showCollection.value = false
+  showContinents.value = false
+  collectionContinent.value = null
+  window.scrollTo(0, 0)
+}
+let walkingHome = false
+function settleHome() {
+  walkingHome = false
+  showHome()
+  if (isAppScreen(history.state)) history.replaceState(null, '')
+}
+function continueHomeWalk() {
+  if (!walkingHome) return
+  if (isAppScreen(history.state)) history.back()
+  else settleHome()
+}
 function goHome() {
   // A country sheet sits on top of the collection, so leaving needs two steps back.
   if (history.state?.country) history.go(-2)
-  else if (history.state?.playing || history.state?.collection || history.state?.continents || history.state?.lengthPick || history.state?.playersPick || history.state?.opponentPick) history.back()
-  else {
-    game.quit()
-    pending.value = null
-    pickingPlayers.value = false
-    pickingOpponent.value = false
-    showCollection.value = false
-    showContinents.value = false
-  }
+  else if (isAppScreen(history.state)) history.back()
+  else showHome()
 }
 function goStart() {
-  const state = history.state
-  if (!state?.playersPick && !state?.lengthPick && !state?.opponentPick && !state?.playing && !state?.continents) {
-    goHome()
-    return
-  }
-  let steps = 1
-  if (state.lengthPick || state.opponentPick || state.playing) steps += 1
-  if (state.playing) steps += 1
-  if (isContinent(state.continent)) steps += 1
-  history.go(-steps)
+  walkingHome = false
+  showHome()
+  if (!isAppScreen(history.state)) return
+  walkingHome = true
+  history.back()
 }
 function leaveResults() {
-  // Return past the setup screens to the start screen. A continent round also sits on the continent list.
-  if (history.state?.playing && history.state?.continent) history.go(-4)
-  else if (history.state?.playing) history.go(-3)
-  else goHome()
+  goStart()
 }
 function onPop() {
+  if (walkingHome) {
+    continueHomeWalk()
+    return
+  }
   game.quit()
   showCollection.value = Boolean(history.state?.collection)
   showContinents.value = Boolean(history.state?.continents)

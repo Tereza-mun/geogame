@@ -10,8 +10,8 @@ defineEmits<{ home: []; start: [] }>()
 const game = useGameStore()
 const heading = useTemplateRef('heading')
 
-const mode = computed(() => game.session!.mode)
-const total = computed(() => game.session!.questions.length)
+const mode = computed(() => game.session?.mode ?? 'mix')
+const total = computed(() => game.session?.questions.length ?? 0)
 const standings = computed(() =>
   (game.session?.players ?? []).map((player) => ({
     ...player,
@@ -43,7 +43,7 @@ const confetti = Array.from({ length: 36 }, (_, i) => ({
 onMounted(() => {
   window.scrollTo(0, 0)
   heading.value?.focus({ preventScroll: true })
-  game.prepare(mode.value, game.session?.continent) // so "play again" starts instantly
+  if (game.session) game.prepare(mode.value, game.session.continent) // so "play again" starts instantly
 })
 </script>
 

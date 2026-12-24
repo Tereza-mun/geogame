@@ -13,17 +13,17 @@ const game = useGameStore()
 const heading = useTemplateRef('heading')
 const nextButton = useTemplateRef('nextButton')
 
-const question = computed(() => game.question!)
+const question = computed(() => game.question)
 const duo = computed(() => game.duo)
-const total = computed(() => (duo.value ? game.playerTurn.total : game.session!.questions.length))
-const number = computed(() => (duo.value ? game.playerTurn.number : game.session!.current + 1))
+const total = computed(() => (duo.value ? game.playerTurn.total : game.session?.questions.length ?? 0))
+const number = computed(() => (duo.value ? game.playerTurn.number : (game.session?.current ?? 0) + 1))
 const playerAvatar = computed(() => (isAvatarId(game.currentPlayer?.avatar) ? game.currentPlayer.avatar : null))
-const revealed = computed(() => game.session!.phase === 'reveal')
-const isCorrect = computed(() => game.answer !== null && isCorrectAnswer(question.value, game.answer))
+const revealed = computed(() => game.session?.phase === 'reveal')
+const isCorrect = computed(() => question.value !== null && game.answer !== null && isCorrectAnswer(question.value, game.answer))
 const picked = ref(0)
-const neighbors = computed(() => question.value.type === 'neighbors')
-const neighborMap = computed(() => `/neighbors/${question.value.countryCode}.svg`)
-const blindNeighborMap = computed(() => `/neighbors/blind/${question.value.countryCode}.svg`)
+const neighbors = computed(() => question.value?.type === 'neighbors')
+const neighborMap = computed(() => `/neighbors/${question.value?.countryCode ?? ''}.svg`)
+const blindNeighborMap = computed(() => `/neighbors/blind/${question.value?.countryCode ?? ''}.svg`)
 const neighborSlot = useTemplateRef('neighborSlot')
 const neighborAnswers = useTemplateRef('neighborAnswers')
 const neighborFrame = ref({ width: '100%', height: 'auto' })
@@ -59,10 +59,11 @@ const IMAGE_ALT: Record<QuestionType, string> = {
   currency: '',
   neighbors: '',
 }
-const named = computed(() => question.value.type === 'capital' || question.value.type === 'currency')
+const named = computed(() => question.value?.type === 'capital' || question.value?.type === 'currency')
 
 function optionState(index: number) {
   if (!revealed.value) return neighbors.value && (picked.value & (1 << index)) !== 0 ? 'picked' : 'idle'
+  if (!question.value) return 'idle'
   if (neighbors.value) {
     const correct = ((question.value.correctMask ?? 0) & (1 << index)) !== 0
     const chosen = ((game.answer ?? 0) & (1 << index)) !== 0
@@ -117,16 +118,15 @@ watch(revealed, async (now) => {
 })
 
 watch(
-  () => question.value.countryCode + question.value.type,
+  () => (question.value ? `${question.value.countryCode}:${question.value.type}` : ''),
   async () => {
     picked.value = 0
-    if (question.value.type === 'neighbors') {
-      preloadImage(blindNeighborMap.value)
-      preloadImage(neighborMap.value)
-      await nextTick()
-      if (neighborSlot.value && neighborObserver) neighborObserver.observe(neighborSlot.value)
-      fitNeighborMap()
-    }
+    if (question.value?.type !== 'neighbors') return
+    preloadImage(blindNeighborMap.value)
+    preloadImage(neighborMap.value)
+    await nextTick()
+    if (neighborSlot.value && neighborObserver) neighborObserver.observe(neighborSlot.value)
+    fitNeighborMap()
   },
   { immediate: true },
 )
@@ -134,6 +134,7 @@ watch(
 
 <template>
   <main
+    v-if="question"
     class="screen h-dvh gap-3 short:gap-2 land:pt-2 land:pb-2"
     :class="[
       neighbors && (duo
@@ -270,7 +271,7 @@ watch(
     <!-- Space is always reserved so nothing jumps when the button appears. -->
     <div class="h-14 shrink-0 short:h-12 land:h-10">
       <button v-if="revealed" ref="nextButton" type="button" class="h-full w-full rounded-xl bg-sun text-lg font-bold text-deep transition active:scale-[.98]" @click="game.next()">
-        {{ game.session!.current + 1 === game.session!.questions.length ? 'Zobrazit výsledek' : 'Další otázka' }}
+        {{ (game.session?.current ?? 0) + 1 === (game.session?.questions.length ?? 0) ? 'Zobrazit výsledek' : 'Další otázka' }}
       </button>
       <button v-else-if="neighbors" type="button" class="h-full w-full rounded-xl bg-sun text-lg font-bold text-deep transition active:scale-[.98]" @click="confirmNeighbors()">
         Potvrdit
