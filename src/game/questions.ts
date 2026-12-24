@@ -76,25 +76,34 @@ export function createRound(
   const pool = continent ? countriesOn(countries, continent) : countries
   // A continent can have fewer countries than the chosen round length.
   const size = Math.min(count, pool.length)
-  const mixedTypes = mode === 'continent' ? CONTINENT_TYPES : mode === 'mix' ? MIX_TYPES : null
+  // Oceania has only two familiar currencies, both the dollar, so that round stays flag, capital and map.
+  const mixedTypes =
+    mode === 'continent' ? (continent === 'Oceania' ? MIX_TYPES : CONTINENT_TYPES) : mode === 'mix' ? MIX_TYPES : null
   const random = createRandom(continent ? `${mode}:${continent}:${seed}` : `${mode}:${seed}`)
   const types = shuffle(
     Array.from({ length: size }, (_, i) => (mixedTypes ? mixedTypes[i % mixedTypes.length]! : mode)),
     random,
   )
   const remaining = shuffle(pool, random)
-  let mapsStillNeeded = types.filter((type) => type === 'map').length
+  const stillNeeded = {
+    map: types.filter((type) => type === 'map').length,
+    capital: types.filter((type) => type === 'capital').length,
+    currency: types.filter((type) => type === 'currency').length,
+  }
   return types.map((type) => {
-    const mapsLeft = remaining.filter((country) => country.map).length
     const index = remaining.findIndex((country) => {
       if (!isEligible(country, type as QuestionType)) return false
-      // Keep enough mapped countries for the map questions still to come.
-      if (type !== 'map' && country.map && mapsLeft <= mapsStillNeeded) return false
-      return true
+      // Keep enough countries for the scarcer questions still to come.
+      return (['map', 'capital', 'currency'] as const).every((skill) => {
+        const left = remaining.filter((item) => isEligible(item, skill)).length
+        const after = left - (isEligible(country, skill) ? 1 : 0)
+        const need = stillNeeded[skill] - (skill === type ? 1 : 0)
+        return after >= need
+      })
     })
     if (index < 0) throw new Error(`Not enough countries for "${type}"`)
     const [target] = remaining.splice(index, 1)
-    if (type === 'map') mapsStillNeeded--
+    if (type === 'map' || type === 'capital' || type === 'currency') stillNeeded[type]--
     return createQuestion(target!, type as QuestionType, pool, random)
   })
 }

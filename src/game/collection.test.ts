@@ -76,6 +76,7 @@ describe('collection', () => {
     expect(countriesForTheme(countries, 'capital').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
     expect(countriesForTheme(countries, 'currency').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
     expect(countriesForTheme(countries, 'continent').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
+    expect(countriesForTheme([...countries, { code: 'ao', name: 'Angola', capital: 'Luanda', currency: '', map: true }], 'currency').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
   })
 
   it('collects a continent only after every country on it is collected', () => {

@@ -5,6 +5,9 @@
 // do not give the answer away. Shared names such as dolar or koruna are one answer.
 // Where a country uses more than one currency, this is the main one the quiz asks for.
 // Bulgaria uses the euro from 1 January 2026. Zimbabwe's local currency is the ZiG.
+//
+// Only the countries in currencyQuiz are asked in the currency quiz and collection.
+// The others stay in the file so a later change can add them back.
 export const currencies = {
   AD: 'euro', AE: 'dirham', AF: 'afghání', AG: 'dolar',
   AL: 'lek', AM: 'dram', AO: 'kwanza', AR: 'peso',
@@ -57,3 +60,20 @@ export const currencies = {
   XK: 'euro', YE: 'riál', ZA: 'rand', ZM: 'kwacha',
   ZW: 'ZiG',
 }
+
+/** Countries whose currency the quiz asks. The rest are left out as too little known. */
+export const currencyQuiz = new Set([
+  // Europe
+  'AL', 'AD', 'BE', 'BY', 'BA', 'BG', 'ME', 'CZ', 'DK', 'EE', 'FI', 'FR', 'HR', 'IE', 'IS', 'IT',
+  'XK', 'CY', 'LI', 'LT', 'LV', 'LU', 'HU', 'MT', 'MD', 'MC', 'DE', 'NL', 'NO', 'PL', 'PT', 'AT',
+  'RO', 'RU', 'GR', 'SM', 'MK', 'SK', 'SI', 'GB', 'RS', 'ES', 'SE', 'CH', 'UA', 'VA',
+  // Americas
+  'US', 'CA', 'MX', 'CU', 'DO', 'JM', 'BR', 'AR', 'CL', 'CO', 'PE', 'VE',
+  // Asia
+  'CN', 'JP', 'KR', 'KP', 'IN', 'ID', 'TH', 'VN', 'MY', 'PH', 'SG', 'TW', 'TR', 'IL', 'AE', 'SA',
+  'IR', 'IQ', 'PK', 'KZ', 'MV', 'LK', 'QA', 'JO',
+  // Africa
+  'EG', 'MA', 'ZA', 'TN', 'DZ', 'LY', 'KE', 'TZ', 'NG', 'MU', 'SC',
+  // Oceania
+  'AU', 'NZ',
+])

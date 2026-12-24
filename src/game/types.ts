@@ -7,7 +7,7 @@ export interface Country {
   name: string
   /** null = left out of the capitals category */
   capital: string | null
-  /** Czech currency name shown in the quiz, without the country name */
+  /** Czech currency name shown in the quiz. Empty when the country is left out of the currency quiz. */
   currency: string
   region: string
   subregion: string

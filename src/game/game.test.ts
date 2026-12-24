@@ -25,8 +25,14 @@ describe('country data', () => {
     for (const c of countries) {
       expect(existsSync(`public/flags/${c.flag}`), c.flag).toBe(true)
       expect(existsSync(`public/maps/${c.code}.svg`), c.code).toBe(c.map)
-      expect(c.currency.length, c.code).toBeGreaterThan(0)
     }
+    const quiz = countries.filter((c) => c.currency)
+    expect(quiz).toHaveLength(95)
+    expect(countries.find((c) => c.code === 'ao')?.currency).toBe('')
+    expect(countries.find((c) => c.code === 'zw')?.currency).toBe('')
+    expect(countries.find((c) => c.code === 'za')?.currency).toBe('rand')
+    expect(countries.find((c) => c.code === 'eg')?.currency).toBe('libra')
+    expect(countries.find((c) => c.code === 'ma')?.currency).toBe('dirham')
   })
 })
 
@@ -75,13 +81,15 @@ describe('createRound', () => {
     const pool = countriesOn(countries, continent)
     const names = new Set(pool.map((country) => country.name))
     const capitals = new Set(pool.flatMap((country) => country.capital ?? []))
-    const currencies = new Set(pool.map((country) => country.currency))
+    const currencies = new Set(pool.flatMap((country) => country.currency || []))
+    const typeCount = continent === 'Oceania' ? 3 : 4
     for (let i = 0; i < 80; i++) {
       for (const count of [10, 30]) {
         const round = createRound('continent', `c-${continent}-${i}`, countries, count, continent)
         expect(round).toHaveLength(Math.min(count, pool.length))
         expect(new Set(round.map((q) => q.countryCode)).size).toBe(round.length)
-        expect(new Set(round.map((q) => q.type)).size).toBe(4)
+        expect(new Set(round.map((q) => q.type)).size).toBe(typeCount)
+        if (continent === 'Oceania') expect(round.some((q) => q.type === 'currency')).toBe(false)
         for (const q of round) {
           const country = pool.find((item) => item.code === q.countryCode)
           expect(country, q.countryCode).toBeTruthy()
@@ -97,12 +105,13 @@ describe('createRound', () => {
   })
 
   it('offers four different currencies and keeps shared currencies as one answer', () => {
-    const currencies = new Set(countries.map((country) => country.currency))
+    const quiz = countries.filter((country) => country.currency)
+    const currencies = new Set(quiz.map((country) => country.currency))
+    const asked = new Set(quiz.map((country) => country.code))
     expect(countries.find((country) => country.code === 'bg')?.currency).toBe('euro')
-    expect(countries.find((country) => country.code === 'fm')?.currency).toBe('dolar')
     expect(countries.find((country) => country.code === 'my')?.currency).toBe('ringgit')
     expect(countries.find((country) => country.code === 'cz')?.currency).toBe('koruna')
-    expect(countries.find((country) => country.code === 'zw')?.currency).toBe('ZiG')
+    expect(countries.find((country) => country.code === 'au')?.currency).toBe('dolar')
     const countryNames = countries.map((country) => country.name.toLocaleLowerCase('cs'))
     // Currency labels must stay free of country names, or the options give the answer away.
     for (const currency of currencies) {
@@ -113,12 +122,14 @@ describe('createRound', () => {
     for (let i = 0; i < 200; i++) {
       for (const q of createRound('currency', `m${i}`, countries)) {
         const country = countries.find((item) => item.code === q.countryCode)!
+        expect(asked.has(q.countryCode), q.countryCode).toBe(true)
         expect(q.type).toBe('currency')
         expect(new Set(q.options).size).toBe(4)
         expect(q.options[q.correctIndex]).toBe(country.currency)
         for (const option of q.options) expect(currencies.has(option), option).toBe(true)
       }
     }
+    expect(createRound('currency', 'long-currency', countries, 30)).toHaveLength(30)
   })
 
   it('never offers near-identical flags together', () => {

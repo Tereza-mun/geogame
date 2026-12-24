@@ -48,6 +48,7 @@ export function isKnown(collection: Collection, code: string, skill: QuestionTyp
 /**
  * Skills that can be asked about this country.
  * Tiny countries without a map skip maps. A country without a capital skips capitals.
+ * A country left out of the currency quiz skips currencies.
  */
 export function skillsFor(country: { name: string; capital: string | null; currency: string; map: boolean }): QuestionType[] {
   const skills: QuestionType[] = ['flag']
