@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
-import { QUESTIONS_PER_ROUND } from '../game/questions'
 import type { Mode } from '../game/types'
+import { ROUND_LENGTHS } from '../lib/roundLength'
 import { useGameStore } from '../stores/game'
 
-defineEmits<{ start: [mode: Mode] }>()
+defineEmits<{ start: [mode: Mode]; collection: [] }>()
 const game = useGameStore()
 
 const modes: { mode: Mode; title: string; text: string; image?: string }[] = [
@@ -18,24 +18,38 @@ onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode))
 </script>
 
 <template>
-  <main class="screen justify-center gap-8 short:gap-4">
+  <main class="screen justify-center gap-5 short:gap-3">
     <header>
-      <h1 class="text-5xl font-extrabold tracking-tight">Zeměkvíz</h1>
-      <p class="mt-2 text-lg text-sea">{{ QUESTIONS_PER_ROUND }} otázek. Kolik jich dáš?</p>
+      <h1 class="text-5xl font-extrabold tracking-tight short:text-4xl">Zeměkvíz</h1>
+      <p class="mt-2 text-lg text-sea short:mt-1">{{ game.length }} otázek. Kolik jich dáš?</p>
     </header>
+
+    <div class="grid grid-cols-2 gap-2" role="group" aria-label="Délka hry">
+      <button
+        v-for="n in ROUND_LENGTHS"
+        :key="n"
+        type="button"
+        class="h-12 rounded-xl text-lg font-bold transition"
+        :class="game.length === n ? 'bg-sun text-deep' : 'bg-abyss text-sea'"
+        :aria-pressed="game.length === n"
+        @click="game.setLength(n)"
+      >
+        {{ n }} otázek
+      </button>
+    </div>
 
     <ul class="grid gap-3">
       <li v-for="m in modes" :key="m.mode">
         <button
           type="button"
-          class="flex w-full items-center gap-4 rounded-2xl bg-abyss p-3 text-left transition active:scale-[.98] hover:bg-[#071a20]"
+          class="flex w-full items-center gap-4 rounded-2xl bg-abyss p-3 text-left transition active:scale-[.98] hover:bg-[#071a20] short:gap-3 short:p-2"
           @click="$emit('start', m.mode)"
         >
-          <span class="grid h-15 w-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-sea text-deep">
+          <span class="grid h-15 w-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-sea text-deep short:h-12 short:w-16">
             <img v-if="m.image" :src="m.image" alt="" width="80" height="60" class="h-full w-full object-cover" />
             <svg v-else-if="m.mode === 'capital'" viewBox="0 0 48 48" class="h-12" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path fill="#e4572e" d="M24 5 45 15.500H3z" />
-              <path d="M6.5 15.500v2a2 2 0 0 0 2 2h31a2 2 0 0 0 2-2v-2M11 19.500V35M17.5 19.500V35M24 19.500V35M30.5 19.500V35M37 19.500V35M6.5 38.500V37a2 2 0 0 1 2-2h31a2 2 0 0 1 2 2v1.5" />
+              <path fill="#e4572e" d="M24 5 45 15.5H3z" />
+              <path d="M6.5 15.5v2a2 2 0 0 0 2 2h31a2 2 0 0 0 2-2v-2M11 19.5V35M17.5 19.5V35M24 19.5V35M30.5 19.5V35M37 19.5V35M6.5 38.5V37a2 2 0 0 1 2-2h31a2 2 0 0 1 2 2v1.5" />
               <rect x="3" y="38.5" width="42" height="5" rx="1.5" />
             </svg>
             <svg v-else viewBox="0 0 48 48" class="h-11" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -47,12 +61,20 @@ onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode))
             <span class="block text-xl font-bold leading-tight">{{ m.title }}</span>
             <span class="block text-sea">{{ m.text }}</span>
           </span>
-          <span v-if="game.best[m.mode]" class="shrink-0 text-right text-sm text-sea">
+          <span v-if="game.bestFor(m.mode)" class="shrink-0 text-right text-sm text-sea">
             Rekord
-            <b class="block text-lg leading-tight text-sun">{{ game.best[m.mode] }}/{{ QUESTIONS_PER_ROUND }}</b>
+            <b class="block text-lg leading-tight text-sun">{{ game.bestFor(m.mode) }}/{{ game.length }}</b>
           </span>
         </button>
       </li>
     </ul>
+
+    <button type="button" class="flex items-center justify-between rounded-2xl bg-deep-2 px-4 py-3 text-left short:py-2" @click="$emit('collection')">
+      <span>
+        <span class="block text-lg font-bold">Sbírka zemí</span>
+        <span class="text-sea">{{ game.collected }} ze {{ game.countries.length }} zemí</span>
+      </span>
+      <span class="text-2xl text-sun" aria-hidden="true">›</span>
+    </button>
   </main>
 </template>

@@ -1,12 +1,34 @@
 import type { Mode } from '../game/types'
+import type { RoundLength } from './roundLength'
 
 const KEY = 'zemekviz:best'
-export type BestScores = Partial<Record<Mode, number>>
+/** Older versions stored a plain score per mode; those games were always 10 questions. */
+export type BestScores = Partial<Record<`${Mode}:${RoundLength}`, number>>
+
+function key(mode: Mode, length: RoundLength): `${Mode}:${RoundLength}` {
+  return `${mode}:${length}`
+}
+
+export function bestOf(scores: BestScores, mode: Mode, length: RoundLength): number | undefined {
+  return scores[key(mode, length)]
+}
+
+export function withBest(scores: BestScores, mode: Mode, length: RoundLength, score: number): BestScores {
+  return { ...scores, [key(mode, length)]: score }
+}
 
 // Storage can be unavailable (e.g. private browsing); the game works without it.
 export function loadBestScores(): BestScores {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {}
+    const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {}
+    const scores: BestScores = {}
+    for (const [name, value] of Object.entries(stored)) {
+      if (typeof value !== 'number') continue
+      // "flag" from before round lengths existed becomes "flag:10".
+      const migrated = name.includes(':') ? name : `${name}:10`
+      if (/^(flag|capital|map|mix):(10|30)$/.test(migrated)) scores[migrated as keyof BestScores] = value
+    }
+    return scores
   } catch {
     return {}
   }

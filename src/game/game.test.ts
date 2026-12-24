@@ -44,6 +44,12 @@ describe('createRound', () => {
     expect(new Set(createRound('mix', 'x', countries).map((q) => q.type)).size).toBe(3)
   })
 
+  it('can make a long round of 30 different countries', () => {
+    const round = createRound('mix', 'long', countries, 30)
+    expect(round).toHaveLength(30)
+    expect(new Set(round.map((q) => q.countryCode)).size).toBe(30)
+  })
+
   it('never offers near-identical flags together', () => {
     for (let i = 0; i < 1000; i++) {
       for (const q of createRound('flag', `f${i}`, countries)) {

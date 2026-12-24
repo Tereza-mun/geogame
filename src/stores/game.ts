@@ -1,12 +1,14 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import data from '../data/countries.json'
+import { collectedCount, isCollected, loadCollection, recordCorrect, saveCollection, type Collection } from '../game/collection'
 import { createRound } from '../game/questions'
 import { createSeed } from '../game/random'
 import { createSession, mistakesOf, nextQuestion, scoreOf, submitAnswer } from '../game/session'
 import type { Country, Mode, Player, Question, Session } from '../game/types'
-import { loadBestScores, saveBestScores } from '../lib/bestScores'
+import { bestOf, loadBestScores, saveBestScores, withBest } from '../lib/bestScores'
 import { preloadImage } from '../lib/preload'
+import { loadRoundLength, saveRoundLength, type RoundLength } from '../lib/roundLength'
 
 const countries: Country[] = data
 const ME: Player = { id: 'me', name: 'Já' }
@@ -15,20 +17,32 @@ export const useGameStore = defineStore('game', () => {
   const session = shallowRef<Session | null>(null)
   const best = ref(loadBestScores())
   const isNewBest = ref(false)
+  const length = ref<RoundLength>(loadRoundLength())
+  const collection = ref<Collection>(loadCollection())
+  /** Countries that became fully collected during the round that just finished. */
+  const newlyCollected = ref<Country[]>([])
   /** Rounds made in advance, so their first image is ready before the player taps. */
-  const prepared = new Map<Mode, { seed: string; questions: Question[] }>()
+  const prepared = new Map<string, { seed: string; questions: Question[] }>()
 
   const question = computed(() => session.value?.questions[session.value.current] ?? null)
   const answer = computed(() => session.value?.answers[ME.id]?.[session.value.current] ?? null)
   const score = computed(() => (session.value ? scoreOf(session.value, ME.id) : 0))
   const mistakes = computed(() => (session.value ? mistakesOf(session.value, ME.id) : []))
+  const collected = computed(() => collectedCount(collection.value, countries))
+
+  function setLength(next: RoundLength) {
+    length.value = next
+    saveRoundLength(next)
+    prepared.clear()
+  }
 
   function prepare(mode: Mode) {
-    let round = prepared.get(mode)
+    const id = `${mode}:${length.value}`
+    let round = prepared.get(id)
     if (!round) {
       const seed = createSeed()
-      round = { seed, questions: createRound(mode, seed, countries) }
-      prepared.set(mode, round)
+      round = { seed, questions: createRound(mode, seed, countries, length.value) }
+      prepared.set(id, round)
     }
     preloadImage(round.questions[0]?.image)
     return round
@@ -43,34 +57,55 @@ export const useGameStore = defineStore('game', () => {
 
   function start(mode: Mode) {
     const round = prepare(mode)
-    prepared.delete(mode)
+    prepared.delete(`${mode}:${length.value}`)
     isNewBest.value = false
+    newlyCollected.value = []
     session.value = createSession({ ...round, mode, players: [ME] })
     preloadUpcoming()
   }
 
   function choose(option: number) {
-    if (session.value) session.value = submitAnswer(session.value, ME.id, option)
+    if (!session.value) return
+    const before = session.value
+    session.value = submitAnswer(before, ME.id, option)
+    if (session.value === before || session.value.phase !== 'reveal') return
+    const current = session.value.questions[session.value.current]!
+    if (option !== current.correctIndex) return
+    const country = countries.find((c) => c.code === current.countryCode)
+    const wasCollected = country ? isCollected(collection.value, country) : false
+    collection.value = recordCorrect(collection.value, current.countryCode, current.type)
+    saveCollection(collection.value)
+    if (country && !wasCollected && isCollected(collection.value, country)) {
+      newlyCollected.value = [...newlyCollected.value, country]
+    }
   }
 
   function next() {
     if (!session.value) return
     session.value = nextQuestion(session.value)
-    if (session.value.phase === 'finished') recordScore(session.value.mode)
+    if (session.value.phase === 'finished') recordScore(session.value.mode, session.value.questions.length as RoundLength)
     else preloadUpcoming()
   }
 
-  function recordScore(mode: Mode) {
-    const previous = best.value[mode]
+  function recordScore(mode: Mode, roundLength: RoundLength) {
+    const previous = bestOf(best.value, mode, roundLength)
     if (score.value <= (previous ?? 0)) return
     isNewBest.value = previous !== undefined // a first game isn't a "new record" yet
-    best.value = { ...best.value, [mode]: score.value }
+    best.value = withBest(best.value, mode, roundLength, score.value)
     saveBestScores(best.value)
+  }
+
+  function bestFor(mode: Mode) {
+    return bestOf(best.value, mode, length.value)
   }
 
   function quit() {
     session.value = null
   }
 
-  return { session, best, isNewBest, question, answer, score, mistakes, prepare, start, choose, next, quit }
+  return {
+    session, best, isNewBest, length, collection, newlyCollected, collected, countries,
+    question, answer, score, mistakes,
+    setLength, prepare, start, choose, next, bestFor, quit,
+  }
 })

@@ -31,9 +31,13 @@ onMounted(() => {
         <span class="mt-2 block text-2xl font-bold">{{ message }}</span>
       </h1>
       <p class="mt-1 text-sea">
-        {{ game.isNewBest ? 'Nový rekord!' : `Tvůj rekord: ${game.best[mode] ?? 0} z ${total}` }}
+        {{ game.isNewBest ? 'Nový rekord!' : `Tvůj rekord: ${game.bestFor(mode) ?? 0} z ${total}` }}
       </p>
     </header>
+
+    <p v-if="game.newlyCollected.length" class="rounded-xl bg-deep-2 px-4 py-3 text-center font-bold">
+      Nově ve sbírce: {{ game.newlyCollected.map((c) => c.name).join(', ') }}
+    </p>
 
     <section v-if="game.mistakes.length" class="flex-1">
       <h2 class="mb-3 text-lg font-bold">Na co se ještě podívat</h2>

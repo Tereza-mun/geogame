@@ -1,0 +1,62 @@
+import type { QuestionType } from './types'
+
+/** How many correct answers a country needs before it counts as known. */
+export const NEEDED = 2
+export const SKILLS: QuestionType[] = ['flag', 'capital', 'map']
+
+/**
+ * Correct answers per country, for each skill. Plain JSON, stored on the phone.
+ * A wrong answer doesn't remove progress: once a country is known, it stays known.
+ */
+export type Collection = Record<string, Partial<Record<QuestionType, number>>>
+
+export function loadCollection(): Collection {
+  try {
+    return JSON.parse(localStorage.getItem('zemekviz:collection') ?? '{}') ?? {}
+  } catch {
+    return {}
+  }
+}
+
+export function saveCollection(collection: Collection) {
+  try {
+    localStorage.setItem('zemekviz:collection', JSON.stringify(collection))
+  } catch {
+    // Storage can be unavailable; the game still works without saving.
+  }
+}
+
+export function recordCorrect(collection: Collection, code: string, skill: QuestionType): Collection {
+  const country = collection[code] ?? {}
+  return { ...collection, [code]: { ...country, [skill]: (country[skill] ?? 0) + 1 } }
+}
+
+/** A skill is known once it has been answered correctly NEEDED times. */
+export function isKnown(collection: Collection, code: string, skill: QuestionType): boolean {
+  return (collection[code]?.[skill] ?? 0) >= NEEDED
+}
+
+/**
+ * Skills that can be asked about this country.
+ * Tiny countries without a map skip maps. Countries whose capital shares their
+ * name (Singapur) skip capitals, because that question is never asked.
+ */
+export function skillsFor(country: { name: string; capital: string | null; map: boolean }): QuestionType[] {
+  const skills: QuestionType[] = ['flag']
+  if (country.capital && country.capital !== country.name) skills.push('capital')
+  if (country.map) skills.push('map')
+  return skills
+}
+
+export function knownSkills(collection: Collection, country: { code: string; name: string; capital: string | null; map: boolean }): number {
+  return skillsFor(country).filter((skill) => isKnown(collection, country.code, skill)).length
+}
+
+/** A country is collected once every skill it can be asked about is known. */
+export function isCollected(collection: Collection, country: { code: string; name: string; capital: string | null; map: boolean }): boolean {
+  return knownSkills(collection, country) === skillsFor(country).length
+}
+
+export function collectedCount(collection: Collection, countries: { code: string; name: string; capital: string | null; map: boolean }[]): number {
+  return countries.filter((c) => isCollected(collection, c)).length
+}
