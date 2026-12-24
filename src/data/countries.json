@@ -182,7 +182,7 @@
   {"code":"tz","name":"Tanzanie","capital":"Dodoma","region":"Africa","subregion":"Eastern Africa","flag":"tz.svg","map":true,"currency":"šilink"},
   {"code":"ua","name":"Ukrajina","capital":"Kyjev","region":"Europe","subregion":"Eastern Europe","flag":"ua.svg","map":true,"currency":"hřivna"},
   {"code":"ug","name":"Uganda","capital":"Kampala","region":"Africa","subregion":"Eastern Africa","flag":"ug.svg","map":true,"currency":""},
-  {"code":"us","name":"Spojené státy","capital":"Washington, D.C.","region":"Americas","subregion":"North America","flag":"us.svg","map":true,"currency":"dolar"},
+  {"code":"us","name":"USA","capital":"Washington, D.C.","region":"Americas","subregion":"North America","flag":"us.svg","map":true,"currency":"dolar"},
   {"code":"uy","name":"Uruguay","capital":"Montevideo","region":"Americas","subregion":"South America","flag":"uy.svg","map":true,"currency":""},
   {"code":"uz","name":"Uzbekistán","capital":"Taškent","region":"Asia","subregion":"Central Asia","flag":"uz.svg","map":true,"currency":""},
   {"code":"va","name":"Vatikán","capital":"Vatikán","region":"Europe","subregion":"Southern Europe","flag":"va.webp","map":false,"currency":"euro"},
