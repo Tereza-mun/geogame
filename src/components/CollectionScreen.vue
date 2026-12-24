@@ -27,6 +27,11 @@ const THEME: Record<CollectionTheme, { title: string; complete: string; hint: st
     complete: 'Máš ve sbírce všechna hlavní města.',
     hint: 'Hlavní město získáš do sbírky, až ho jednou správně poznáš.',
   },
+  currency: {
+    title: 'Sbírka měn',
+    complete: 'Máš ve sbírce všechny měny.',
+    hint: 'Měnu získáš do sbírky, až ji jednou správně poznáš.',
+  },
   continent: {
     title: 'Sbírka kontinentů',
     complete: 'Máš ve sbírce všechny kontinenty.',
@@ -44,7 +49,9 @@ const totals = computed(() => {
   if (props.theme === 'countries') return { done: game.collected, needed: game.countries.length }
   if (props.theme === 'continent' && !props.continent) return game.continents
   if (props.theme === 'continent') return { done: collectedCount(game.collection, countries.value), needed: countries.value.length }
-  return props.theme === 'flag' ? game.flags : game.capitals
+  if (props.theme === 'flag') return game.flags
+  if (props.theme === 'capital') return game.capitals
+  return game.currencies
 })
 const continentGroups = computed(() =>
   CONTINENTS.map((continent) => {
@@ -76,6 +83,7 @@ const SKILL_LABEL: Record<QuestionType, string> = {
   flag: 'Vlajka',
   capital: 'Hlavní město',
   map: 'Mapa',
+  currency: 'Měna',
 }
 
 function knownInTheme(country: Country) {
@@ -257,6 +265,7 @@ watch(selected, async (country) => {
           </span>
           <span class="mt-1 block truncate text-sm font-bold" :title="c.name">{{ c.name }}</span>
           <span v-if="theme === 'capital' && knownInTheme(c)" class="block truncate text-xs text-sea">{{ c.capital }}</span>
+          <span v-if="theme === 'currency' && knownInTheme(c)" class="block truncate text-xs text-sea">{{ c.currency }}</span>
           <svg
             v-if="knownInTheme(c)"
             viewBox="0 0 24 24"
@@ -321,6 +330,7 @@ watch(selected, async (country) => {
             <div class="min-w-0 flex-1">
               <h2 id="country-detail-title" ref="sheetHeading" tabindex="-1" class="text-2xl font-extrabold leading-tight">{{ selected.name }}</h2>
               <p v-if="theme === 'capital' && knownInTheme(selected)" class="text-sea">{{ selected.capital }}</p>
+              <p v-else-if="theme === 'currency' && knownInTheme(selected)" class="text-sea">{{ selected.currency }}</p>
               <p v-else class="text-sea">{{ knownInTheme(selected) ? 'Poznáno' : 'Ještě neuhodnuto' }}</p>
             </div>
             <button type="button" class="-mr-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep-2" aria-label="Zavřít" @click="closeCountry">
@@ -369,7 +379,7 @@ watch(selected, async (country) => {
             class="mt-4 flex items-center justify-between gap-3 rounded-xl px-3 py-3"
             :class="knownInTheme(selected) ? 'bg-good/25' : 'bg-deep-2'"
           >
-            <span class="font-bold">{{ theme === 'flag' ? 'Vlajka' : 'Hlavní město' }}</span>
+            <span class="font-bold">{{ theme === 'flag' ? 'Vlajka' : theme === 'currency' ? 'Měna' : 'Hlavní město' }}</span>
             <svg
               v-if="knownInTheme(selected)"
               viewBox="0 0 24 24"

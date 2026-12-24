@@ -18,12 +18,15 @@ const PROMPTS: Record<QuestionType, string> = {
   flag: 'Které zemi patří tato vlajka?',
   map: 'Která země je na mapě vyznačená?',
   capital: 'Jaké je hlavní město?',
+  currency: 'Jaká je měna?',
 }
 const IMAGE_ALT: Record<QuestionType, string> = {
   flag: 'Vlajka hádané země',
   map: 'Mapa s vyznačenou hádanou zemí',
   capital: '',
+  currency: '',
 }
+const named = computed(() => question.value.type === 'capital' || question.value.type === 'currency')
 
 function optionState(index: number) {
   if (!revealed.value) return 'idle'
@@ -63,7 +66,7 @@ watch(revealed, async (now) => {
       <span class="shrink-0 font-bold tabular-nums">{{ number }}/{{ total }}</span>
     </header>
 
-    <div class="flex flex-1 items-center justify-center sm:max-h-104" :class="question.type === 'capital' ? 'min-h-14' : 'min-h-20'">
+    <div class="flex flex-1 items-center justify-center sm:max-h-104" :class="named ? 'min-h-14' : 'min-h-20'">
       <img
         :key="question.image"
         :src="question.image"
@@ -72,7 +75,7 @@ watch(revealed, async (now) => {
         height="480"
         fetchpriority="high"
         class="aspect-4/3 h-auto max-h-full w-auto max-w-full rounded-xl"
-        :class="question.type === 'capital' && 'max-h-[70%]!'"
+        :class="named && 'max-h-[70%]!'"
       />
     </div>
 
@@ -80,11 +83,11 @@ watch(revealed, async (now) => {
       ref="heading"
       tabindex="-1"
       class="text-center font-bold leading-tight text-balance"
-      :class="question.type === 'capital' ? 'text-3xl short:text-2xl' : 'text-xl'"
+      :class="named ? 'text-3xl short:text-2xl' : 'text-xl'"
     >
       {{ PROMPTS[question.type] }}
       <span
-        v-if="question.type === 'capital'"
+        v-if="named"
         class="mt-1 block font-extrabold"
         :class="question.countryName.length > 18 ? 'text-xl short:text-lg' : 'text-2xl short:text-xl'"
       >{{ question.countryName }}</span>

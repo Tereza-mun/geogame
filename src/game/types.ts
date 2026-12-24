@@ -1,4 +1,4 @@
-export type QuestionType = 'flag' | 'capital' | 'map'
+export type QuestionType = 'flag' | 'capital' | 'map' | 'currency'
 export type Mode = QuestionType | 'mix' | 'continent'
 export type Continent = 'Europe' | 'Asia' | 'Africa' | 'Americas' | 'Oceania'
 
@@ -7,6 +7,8 @@ export interface Country {
   name: string
   /** null = left out of the capitals category */
   capital: string | null
+  /** Czech currency name shown in the quiz, without the country name */
+  currency: string
   region: string
   subregion: string
   /** File name in /flags */

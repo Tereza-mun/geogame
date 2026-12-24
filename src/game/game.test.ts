@@ -4,10 +4,16 @@ import data from '../data/countries.json'
 import { CONTINENTS, countriesOn } from './continents'
 import { createRound } from './questions'
 import { createSession, mistakesOf, nextQuestion, scoreOf, submitAnswer } from './session'
-import type { Continent, Country, Mode } from './types'
+import type { Continent, Country, Mode, QuestionType } from './types'
 
 const countries: Country[] = data
-const modes: Mode[] = ['flag', 'capital', 'map', 'mix']
+const modes: Mode[] = ['flag', 'capital', 'map', 'currency', 'mix']
+
+function expectedAnswer(country: Country, type: QuestionType) {
+  if (type === 'capital') return country.capital
+  if (type === 'currency') return country.currency
+  return country.name
+}
 const continents = CONTINENTS.map((continent) => continent.id)
 
 describe('country data', () => {
@@ -19,6 +25,7 @@ describe('country data', () => {
     for (const c of countries) {
       expect(existsSync(`public/flags/${c.flag}`), c.flag).toBe(true)
       expect(existsSync(`public/maps/${c.code}.svg`), c.code).toBe(c.map)
+      expect(c.currency.length, c.code).toBeGreaterThan(0)
     }
   })
 })
@@ -32,7 +39,7 @@ describe('createRound', () => {
       for (const q of round) {
         const country = countries.find((c) => c.code === q.countryCode)!
         expect(new Set(q.options).size).toBe(4)
-        expect(q.options[q.correctIndex]).toBe(q.type === 'capital' ? country.capital : country.name)
+        expect(q.options[q.correctIndex]).toBe(expectedAnswer(country, q.type))
       }
     }
   })
@@ -68,20 +75,45 @@ describe('createRound', () => {
     const pool = countriesOn(countries, continent)
     const names = new Set(pool.map((country) => country.name))
     const capitals = new Set(pool.flatMap((country) => country.capital ?? []))
+    const currencies = new Set(pool.map((country) => country.currency))
     for (let i = 0; i < 80; i++) {
       for (const count of [10, 30]) {
         const round = createRound('continent', `c-${continent}-${i}`, countries, count, continent)
         expect(round).toHaveLength(Math.min(count, pool.length))
         expect(new Set(round.map((q) => q.countryCode)).size).toBe(round.length)
-        expect(new Set(round.map((q) => q.type)).size).toBe(3)
+        expect(new Set(round.map((q) => q.type)).size).toBe(4)
         for (const q of round) {
           const country = pool.find((item) => item.code === q.countryCode)
           expect(country, q.countryCode).toBeTruthy()
           expect(new Set(q.options).size).toBe(4)
-          expect(q.options[q.correctIndex]).toBe(q.type === 'capital' ? country!.capital : country!.name)
+          expect(q.options[q.correctIndex]).toBe(expectedAnswer(country!, q.type))
           for (const option of q.options) {
-            expect(q.type === 'capital' ? capitals.has(option) : names.has(option), option).toBe(true)
+            const known = q.type === 'capital' ? capitals : q.type === 'currency' ? currencies : names
+            expect(known.has(option), option).toBe(true)
           }
+        }
+      }
+    }
+  })
+
+  it('offers four different currencies and keeps shared currencies as one answer', () => {
+    const currencies = new Set(countries.map((country) => country.currency))
+    expect(countries.find((country) => country.code === 'bg')?.currency).toBe('euro')
+    expect(countries.find((country) => country.code === 'fm')?.currency).toBe('dolar')
+    expect(countries.find((country) => country.code === 'my')?.currency).toBe('ringgit')
+    expect(countries.find((country) => country.code === 'cz')?.currency).toBe('koruna')
+    expect(countries.find((country) => country.code === 'zw')?.currency).toBe('ZiG')
+    const countryNames = countries.map((country) => country.name.toLocaleLowerCase('cs'))
+    for (let i = 0; i < 200; i++) {
+      for (const q of createRound('currency', `m${i}`, countries)) {
+        const country = countries.find((item) => item.code === q.countryCode)!
+        expect(q.type).toBe('currency')
+        expect(new Set(q.options).size).toBe(4)
+        expect(q.options[q.correctIndex]).toBe(country.currency)
+        for (const option of q.options) {
+          expect(currencies.has(option), option).toBe(true)
+          expect(option.includes(' ')).toBe(false)
+          for (const name of countryNames) expect(option.toLocaleLowerCase('cs')).not.toContain(name)
         }
       }
     }

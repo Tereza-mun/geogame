@@ -34,6 +34,7 @@ export const useGameStore = defineStore('game', () => {
   const collected = computed(() => collectedCount(collection.value, countries))
   const flags = computed(() => skillTotals(collection.value, countries, 'flag'))
   const capitals = computed(() => skillTotals(collection.value, countries, 'capital'))
+  const currencies = computed(() => skillTotals(collection.value, countries, 'currency'))
   const continents = computed(() => continentTotals(collection.value, countries))
   const collectionComplete = computed(() => collected.value === countries.length)
 
@@ -119,7 +120,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    session, best, isNewBest, length, collection, newlyCollected, justCompletedCollection, collected, flags, capitals, continents, collectionComplete, countries,
+    session, best, isNewBest, length, collection, newlyCollected, justCompletedCollection, collected, flags, capitals, currencies, continents, collectionComplete, countries,
     question, answer, score, mistakes,
     setLength, prepare, start, choose, next, bestFor, quit,
   }

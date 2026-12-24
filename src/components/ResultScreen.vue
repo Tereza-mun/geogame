@@ -66,7 +66,7 @@ onMounted(() => {
         <li v-for="{ question, answer } in game.mistakes" :key="question.countryCode" class="flex items-center gap-4 rounded-xl bg-deep-2 p-3">
           <img :src="question.image" alt="" width="96" height="72" class="h-18 w-24 shrink-0 rounded-md" />
           <div class="min-w-0">
-            <p v-if="question.type === 'capital'" class="text-sea">{{ question.countryName }}</p>
+            <p v-if="question.type === 'capital' || question.type === 'currency'" class="text-sea">{{ question.countryName }}</p>
             <p class="text-lg font-bold leading-tight">{{ question.options[question.correctIndex] }}</p>
             <p class="text-sm text-sea">Tvoje odpověď: {{ answer }}</p>
           </div>

@@ -8,6 +8,7 @@ import sharp from 'sharp'
 import { optimize } from 'svgo'
 import { feature, merge, mergeArcs } from 'topojson-client'
 import { capitals } from './capitals-cs.mjs'
+import { currencies } from './currencies-cs.mjs'
 
 const root = new URL('../', import.meta.url)
 const readJson = async (path) => JSON.parse(await readFile(new URL(path, root), 'utf8'))
@@ -193,6 +194,7 @@ const noMap = []
 for (const c of selected) {
   const code = c.cca2.toLowerCase()
   if (!(c.cca2 in capitals)) throw new Error(`Missing Czech capital for ${c.cca2}`)
+  if (!(c.cca2 in currencies)) throw new Error(`Missing Czech currency for ${c.cca2}`)
   const flag = await buildFlag(code)
   await writeFile(new URL(`public/flags/${code}.${flag.ext}`, root), flag.data)
   totals.flags += flag.size
@@ -207,6 +209,7 @@ for (const c of selected) {
     code,
     name: NAME_OVERRIDES[c.cca2] ?? c.translations.ces.common,
     capital: capitals[c.cca2],
+    currency: currencies[c.cca2],
     region: c.region,
     subregion: c.subregion,
     flag: `${code}.${flag.ext}`,

@@ -1,16 +1,16 @@
 import { CONTINENTS } from './continents'
 import type { Continent, QuestionType } from './types'
 
-type Collectible = { code: string; name: string; capital: string | null; map: boolean; region: string }
+type Collectible = { code: string; name: string; capital: string | null; currency: string; map: boolean; region: string }
 
 /** One correct answer is enough for a topic to count as known. */
 export const NEEDED = 1
-export const SKILLS: QuestionType[] = ['flag', 'capital', 'map']
+export const SKILLS: QuestionType[] = ['flag', 'capital', 'map', 'currency']
 
-export type CollectionTheme = 'countries' | 'flag' | 'capital' | 'continent'
+export type CollectionTheme = 'countries' | 'flag' | 'capital' | 'currency' | 'continent'
 
 export function isCollectionTheme(value: unknown): value is CollectionTheme {
-  return value === 'countries' || value === 'flag' || value === 'capital' || value === 'continent'
+  return value === 'countries' || value === 'flag' || value === 'capital' || value === 'currency' || value === 'continent'
 }
 
 /**
@@ -49,30 +49,31 @@ export function isKnown(collection: Collection, code: string, skill: QuestionTyp
  * Skills that can be asked about this country.
  * Tiny countries without a map skip maps. A country without a capital skips capitals.
  */
-export function skillsFor(country: { name: string; capital: string | null; map: boolean }): QuestionType[] {
+export function skillsFor(country: { name: string; capital: string | null; currency: string; map: boolean }): QuestionType[] {
   const skills: QuestionType[] = ['flag']
   if (country.capital) skills.push('capital')
   if (country.map) skills.push('map')
+  if (country.currency) skills.push('currency')
   return skills
 }
 
-export function knownSkills(collection: Collection, country: { code: string; name: string; capital: string | null; map: boolean }): number {
+export function knownSkills(collection: Collection, country: { code: string; name: string; capital: string | null; currency: string; map: boolean }): number {
   return skillsFor(country).filter((skill) => isKnown(collection, country.code, skill)).length
 }
 
 /** A country is collected once every skill it can be asked about is known. */
-export function isCollected(collection: Collection, country: { code: string; name: string; capital: string | null; map: boolean }): boolean {
+export function isCollected(collection: Collection, country: { code: string; name: string; capital: string | null; currency: string; map: boolean }): boolean {
   return knownSkills(collection, country) === skillsFor(country).length
 }
 
-export function collectedCount(collection: Collection, countries: { code: string; name: string; capital: string | null; map: boolean }[]): number {
+export function collectedCount(collection: Collection, countries: { code: string; name: string; capital: string | null; currency: string; map: boolean }[]): number {
   return countries.filter((c) => isCollected(collection, c)).length
 }
 
 /** How many topics are finished, out of the topics this country can be asked about. */
 export function topicProgress(
   collection: Collection,
-  country: { code: string; name: string; capital: string | null; map: boolean },
+  country: { code: string; name: string; capital: string | null; currency: string; map: boolean },
 ): { done: number; needed: number } {
   return { done: knownSkills(collection, country), needed: skillsFor(country).length }
 }
@@ -80,7 +81,7 @@ export function topicProgress(
 /** Known topics across every country, out of the topics the quiz can ask. */
 export function topicTotals(
   collection: Collection,
-  countries: { code: string; name: string; capital: string | null; map: boolean }[],
+  countries: { code: string; name: string; capital: string | null; currency: string; map: boolean }[],
 ): { done: number; needed: number } {
   return countries.reduce(
     (sum, country) => {
@@ -92,7 +93,7 @@ export function topicTotals(
 }
 
 /** Countries that belong in a collection. Capitals include every country that has one. */
-export function countriesForTheme<T extends { name: string; capital: string | null; map: boolean }>(
+export function countriesForTheme<T extends { name: string; capital: string | null; currency: string; map: boolean }>(
   countries: T[],
   theme: CollectionTheme,
 ): T[] {
@@ -116,7 +117,7 @@ export function continentTotals(collection: Collection, countries: Collectible[]
 /** How many countries have this skill, out of the countries the quiz can ask about it. */
 export function skillTotals(
   collection: Collection,
-  countries: { code: string; name: string; capital: string | null; map: boolean }[],
+  countries: { code: string; name: string; capital: string | null; currency: string; map: boolean }[],
   skill: QuestionType,
 ): { done: number; needed: number } {
   const eligible = countries.filter((country) => skillsFor(country).includes(skill))
