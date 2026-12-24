@@ -66,7 +66,7 @@ onMounted(() =>
       <h1 class="text-4xl font-extrabold tracking-tight short:text-3xl land:text-3xl md:text-5xl">Zeměkvíz</h1>
     </header>
 
-    <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto land:grid land:grid-cols-[minmax(0,1.35fr)_minmax(16rem,0.9fr)] land:gap-3 land:overflow-hidden md:flex-none md:overflow-visible short:gap-3">
+    <div class="flex min-h-0 flex-col gap-4 overflow-y-auto land:grid land:min-h-0 land:flex-1 land:grid-cols-[minmax(0,1.35fr)_minmax(16rem,0.9fr)] land:gap-3 land:overflow-hidden md:overflow-visible short:gap-3">
       <section class="flex min-h-0 flex-col gap-2 land:min-h-0 land:flex-1" aria-labelledby="themes-heading">
         <h2 id="themes-heading" class="shrink-0 text-lg font-extrabold short:text-base land:text-base">Témata</h2>
         <ul class="grid grid-cols-2 gap-2 short:gap-1.5 land:min-h-0 land:flex-1 land:grid-rows-2">
@@ -138,16 +138,16 @@ onMounted(() =>
       </div>
     </div>
 
-    <section class="shrink-0" aria-labelledby="collections-heading">
+    <section class="mt-4 shrink-0 short:mt-2 land:mt-0 md:mt-2" aria-labelledby="collections-heading">
       <h2 id="collections-heading" class="mb-2 text-lg font-extrabold short:mb-1.5 short:text-base land:mb-0 land:text-base">
-        Tvé úspěchy
+        Nasbírané kolekce
       </h2>
       <div class="grid grid-cols-3 gap-2">
         <button
           v-for="item in collections"
           :key="item.id"
           type="button"
-          class="relative flex min-h-12 min-w-0 items-center gap-1 overflow-visible rounded-2xl bg-sun px-1.5 py-1.5 text-deep transition active:scale-[.98] short:min-h-11 short:py-1 land:min-h-10 land:gap-1.5 land:py-1 land:pr-1.5 land:pl-2 md:min-h-14 md:gap-2 md:px-2.5 md:py-2"
+          class="relative flex min-h-14 min-w-0 items-center gap-1 overflow-visible rounded-2xl bg-sun px-1.5 py-2 text-deep transition active:scale-[.98] short:min-h-12 short:py-1.5 land:min-h-10 land:gap-1.5 land:py-1 land:pr-1.5 land:pl-2 md:min-h-14 md:gap-2 md:px-2.5 md:py-2"
           :aria-label="item.done === item.needed ? `${item.title}, ${item.done} z ${item.needed}, kompletní` : `${item.title}, ${item.done} z ${item.needed}`"
           @click="$emit('collection', item.id)"
         >
@@ -161,37 +161,37 @@ onMounted(() =>
             </svg>
           </span>
           <span class="grid shrink-0 place-items-center">
-            <svg v-if="item.id === 'countries'" viewBox="0 0 48 48" class="h-6 w-6 shrink-0 md:h-7 md:w-7" fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg v-if="item.id === 'countries'" viewBox="0 0 48 48" class="h-6 w-6 shrink-0 md:h-7 md:w-7 land:h-6 land:w-6" fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M6 34.5 16 30l8 4.5 8-4.5 10 4.5" />
               <path d="M6 34.5V39l10-4.5 8 4.5 8-4.5 10 4.5V39" />
               <path fill="#e4572e" d="M24 28.5c-6.2-7.2-9-11.2-9-15.2a9 9 0 0 1 18 0c0 4-2.8 8-9 15.2z" />
               <circle cx="24" cy="13.2" r="3.1" fill="#fffdf7" stroke="none" />
             </svg>
-            <svg v-else-if="item.id === 'flag'" viewBox="0 0 48 48" class="h-6 w-6 shrink-0 md:h-7 md:w-7" aria-hidden="true">
+            <svg v-else-if="item.id === 'flag'" viewBox="0 0 48 48" class="h-6 w-6 shrink-0 md:h-7 md:w-7 land:h-6 land:w-6" aria-hidden="true">
               <path fill="#fffdf7" d="M12 11c5.5-3.6 11.5.6 17.5-1.2C34 8.4 38 6.6 42 8.2v17.2c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />
               <path fill="#e4572e" d="M12 19.6c5.5-3.2 11.5.8 17.5-.8C34 17.6 38 16 42 17.4v8c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />
               <path fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M12 11c5.5-3.6 11.5.6 17.5-1.2C34 8.4 38 6.6 42 8.2v17.2c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2" />
               <path fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" d="M12 7.5v33" />
             </svg>
-            <svg v-else-if="item.id === 'capital'" viewBox="0 0 48 48" class="h-6 w-6 shrink-0 md:h-7 md:w-7" fill="none" stroke="#12363f" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg v-else-if="item.id === 'capital'" viewBox="0 0 48 48" class="h-6 w-6 shrink-0 md:h-7 md:w-7 land:h-6 land:w-6" fill="none" stroke="#12363f" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path fill="#e4572e" d="M24 5 45 15.5H3z" />
               <path d="M6.5 15.5v2a2 2 0 0 0 2 2h31a2 2 0 0 0 2-2v-2M11 19.5V35M17.5 19.5V35M24 19.5V35M30.5 19.5V35M37 19.5V35M6.5 38.5V37a2 2 0 0 1 2-2h31a2 2 0 0 1 2 2v1.5" />
               <rect x="3" y="38.5" width="42" height="5" rx="1.5" />
             </svg>
-            <CurrencyIcon v-else-if="item.id === 'currency'" icon-class="h-6 w-5 shrink-0 md:h-7 md:w-6" />
-            <svg v-else-if="item.id === 'neighbors'" viewBox="0 0 24 24" class="h-6 w-6 shrink-0 md:h-7 md:w-7" aria-hidden="true">
+            <CurrencyIcon v-else-if="item.id === 'currency'" icon-class="h-6 w-5 shrink-0 md:h-7 md:w-6 land:h-6 land:w-5" />
+            <svg v-else-if="item.id === 'neighbors'" viewBox="0 0 24 24" class="h-6 w-6 shrink-0 md:h-7 md:w-7 land:h-6 land:w-6" aria-hidden="true">
               <path fill="#e4572e" d="M13.65 5.65h7.7v5.7h-5.7v-2h-2z" />
               <path fill="#12363f" stroke="#12363f" stroke-width="0.55" stroke-linejoin="round" d="M22 12V5H10V2H2v10.748c.465.152.754.909 1.582 1.252 1.53.635 2.904-1.013 3.351-1.333.805-.577 1.272 2.283 2.067 2.226 1.807-.128 2.236.182 2.293.77a2.26 2.26 0 0 0 1.803 2.133 2.289 2.289 0 0 1 1.676.98c.384.496 2.562.114 2.873 1.683a2 2 0 0 0 1.684 1.513 4.97 4.97 0 0 0 1.665-.096c.014-.014 0-7.876 0-7.876H19v-2zm-15.648-.146c-.097.069-.23.184-.39.328a3.07 3.07 0 0 1-1.665.962.849.849 0 0 1-.332-.068 1.936 1.936 0 0 1-.652-.535A5.462 5.462 0 0 0 3 12.22V3h6v3h4v3H7v2.614a1.365 1.365 0 0 0-.648.24zM20 15v5.998l-.178.002a2.668 2.668 0 0 1-.31-.011 1.025 1.025 0 0 1-.887-.725c-.334-1.687-1.92-1.99-2.774-2.154a7.544 7.544 0 0 1-.378-.078 3.282 3.282 0 0 0-2.188-1.218 1.23 1.23 0 0 1-.997-1.247c-.166-1.702-1.968-1.702-2.56-1.702a10 10 0 0 0-.479.012c-.103-.168-.23-.427-.316-.601A4.028 4.028 0 0 0 8 11.896V10h7v5zm-2-4v3h-2V9h-2V6h7v5z" />
             </svg>
-            <svg v-else viewBox="0 0 48 48" class="h-6 w-6 shrink-0 md:h-7 md:w-7" fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg v-else viewBox="0 0 48 48" class="h-6 w-6 shrink-0 md:h-7 md:w-7 land:h-6 land:w-6" fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="24" cy="24" r="16" />
               <path d="M8.5 24h31M24 8.5c4.2 4.4 6.4 9.6 6.4 15.5S28.2 35.1 24 39.5C19.8 35.1 17.6 29.9 17.6 24S19.8 12.9 24 8.5" />
               <path fill="#e4572e" stroke="none" d="M18.2 16.2c2.4-1.1 4.2.2 5.4 1.8 1.4-2.2 3.8-2.6 5.6-1.2 1.2 2.4-.2 4.2-1.8 5.2-2.2.6-4.4-.4-5.8-1.8-1.6.8-3.2.2-3.4-1.6.2-1.2.8-1.8 0-2.4z" />
             </svg>
           </span>
           <span class="min-w-0 flex-1 text-left">
-            <span class="block truncate text-[11px] font-extrabold leading-tight md:text-sm">{{ item.title }}</span>
-            <span class="flex items-center gap-0.5 text-[10px] font-bold tabular-nums leading-tight md:text-xs">
+            <span class="block truncate text-[13px] font-extrabold leading-tight land:text-xs md:text-sm">{{ item.title }}</span>
+            <span class="flex items-center gap-0.5 text-xs font-bold tabular-nums leading-tight land:text-[11px] md:text-xs">
               <span>{{ item.done }}/{{ item.needed }}</span>
               <svg viewBox="0 0 24 24" class="ml-auto size-3 shrink-0 text-deep/70 sm:hidden land:hidden" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m9 6 6 6-6 6" />
