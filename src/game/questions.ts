@@ -1,5 +1,6 @@
 import { createRandom, shuffle, type Random } from './random'
-import type { Country, Mode, Question, QuestionType } from './types'
+import { countriesOn } from './continents'
+import type { Continent, Country, Mode, Question, QuestionType } from './types'
 
 export const QUESTIONS_PER_ROUND = 10
 const TYPES: QuestionType[] = ['flag', 'capital', 'map']
@@ -46,17 +47,35 @@ function createQuestion(target: Country, type: QuestionType, countries: Country[
   }
 }
 
-export function createRound(mode: Mode, seed: string, countries: Country[], count = QUESTIONS_PER_ROUND): Question[] {
-  const random = createRandom(`${mode}:${seed}`)
+export function createRound(
+  mode: Mode,
+  seed: string,
+  countries: Country[],
+  count = QUESTIONS_PER_ROUND,
+  continent?: Continent,
+): Question[] {
+  const pool = continent ? countriesOn(countries, continent) : countries
+  // A continent can have fewer countries than the chosen round length.
+  const size = Math.min(count, pool.length)
+  const mixed = mode === 'mix' || mode === 'continent'
+  const random = createRandom(continent ? `${mode}:${continent}:${seed}` : `${mode}:${seed}`)
   const types = shuffle(
-    Array.from({ length: count }, (_, i) => (mode === 'mix' ? TYPES[i % TYPES.length]! : mode)),
+    Array.from({ length: size }, (_, i) => (mixed ? TYPES[i % TYPES.length]! : mode)),
     random,
   )
-  const remaining = shuffle(countries, random)
+  const remaining = shuffle(pool, random)
+  let mapsStillNeeded = types.filter((type) => type === 'map').length
   return types.map((type) => {
-    const index = remaining.findIndex((c) => isEligible(c, type))
+    const mapsLeft = remaining.filter((country) => country.map).length
+    const index = remaining.findIndex((country) => {
+      if (!isEligible(country, type as QuestionType)) return false
+      // Keep enough mapped countries for the map questions still to come.
+      if (type !== 'map' && country.map && mapsLeft <= mapsStillNeeded) return false
+      return true
+    })
     if (index < 0) throw new Error(`Not enough countries for "${type}"`)
     const [target] = remaining.splice(index, 1)
-    return createQuestion(target!, type, countries, random)
+    if (type === 'map') mapsStillNeeded--
+    return createQuestion(target!, type as QuestionType, pool, random)
   })
 }

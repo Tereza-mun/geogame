@@ -26,7 +26,7 @@ const confetti = Array.from({ length: 36 }, (_, i) => ({
 onMounted(() => {
   window.scrollTo(0, 0)
   heading.value?.focus({ preventScroll: true })
-  game.prepare(mode.value) // so "play again" starts instantly
+  game.prepare(mode.value, game.session?.continent) // so "play again" starts instantly
 })
 </script>
 
@@ -47,7 +47,7 @@ onMounted(() => {
         <span class="mt-2 block text-2xl font-bold">{{ message }}</span>
       </h1>
       <p class="mt-1 text-sea">
-        {{ game.isNewBest ? 'Nový rekord!' : `Tvůj rekord: ${game.bestFor(mode) ?? 0} z ${total}` }}
+        {{ game.isNewBest ? 'Nový rekord!' : `Tvůj rekord: ${game.bestFor(mode, game.session?.continent) ?? 0} z ${total}` }}
       </p>
     </header>
 
@@ -77,7 +77,7 @@ onMounted(() => {
 
     <footer class="sticky bottom-0 -mx-4 grid grid-cols-[auto_1fr] gap-3 bg-deep px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <button type="button" class="h-14 rounded-xl bg-deep-2 px-6 text-lg font-bold" @click="$emit('home')">Domů</button>
-      <button type="button" class="h-14 rounded-xl bg-sun text-lg font-bold text-deep transition active:scale-[.98]" @click="game.start(mode)">Hrát znovu</button>
+      <button type="button" class="h-14 rounded-xl bg-sun text-lg font-bold text-deep transition active:scale-[.98]" @click="game.start(mode, game.session?.continent)">Hrát znovu</button>
     </footer>
   </main>
 </template>

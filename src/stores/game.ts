@@ -5,7 +5,7 @@ import { collectedCount, isCollected, loadCollection, recordCorrect, saveCollect
 import { createRound } from '../game/questions'
 import { createSeed } from '../game/random'
 import { createSession, mistakesOf, nextQuestion, scoreOf, submitAnswer } from '../game/session'
-import type { Country, Mode, Player, Question, Session } from '../game/types'
+import type { Continent, Country, Mode, Player, Question, Session } from '../game/types'
 import { bestOf, loadBestScores, saveBestScores, withBest } from '../lib/bestScores'
 import { preloadImage } from '../lib/preload'
 import { loadRoundLength, saveRoundLength, type RoundLength } from '../lib/roundLength'
@@ -42,12 +42,16 @@ export const useGameStore = defineStore('game', () => {
     prepared.clear()
   }
 
-  function prepare(mode: Mode) {
-    const id = `${mode}:${length.value}`
+  function roundId(mode: Mode, continent?: Continent) {
+    return continent ? `continent:${continent}:${length.value}` : `${mode}:${length.value}`
+  }
+
+  function prepare(mode: Mode, continent?: Continent) {
+    const id = roundId(mode, continent)
     let round = prepared.get(id)
     if (!round) {
       const seed = createSeed()
-      round = { seed, questions: createRound(mode, seed, countries, length.value) }
+      round = { seed, questions: createRound(mode, seed, countries, length.value, continent) }
       prepared.set(id, round)
     }
     preloadImage(round.questions[0]?.image)
@@ -61,14 +65,14 @@ export const useGameStore = defineStore('game', () => {
     preloadImage(questions[current + 2]?.image)
   }
 
-  function start(mode: Mode) {
-    const round = prepare(mode)
-    prepared.delete(`${mode}:${length.value}`)
+  function start(mode: Mode, continent?: Continent) {
+    const round = prepare(mode, continent)
+    prepared.delete(roundId(mode, continent))
     isNewBest.value = false
     newlyCollected.value = []
     justCompletedCollection.value = false
     collectionWasComplete = collectionComplete.value
-    session.value = createSession({ ...round, mode, players: [ME] })
+    session.value = createSession({ ...round, mode, continent, players: [ME] })
     preloadUpcoming()
   }
 
@@ -92,20 +96,21 @@ export const useGameStore = defineStore('game', () => {
   function next() {
     if (!session.value) return
     session.value = nextQuestion(session.value)
-    if (session.value.phase === 'finished') recordScore(session.value.mode, session.value.questions.length as RoundLength)
-    else preloadUpcoming()
+    if (session.value.phase === 'finished') {
+      recordScore(session.value.mode, length.value, session.value.continent)
+    } else preloadUpcoming()
   }
 
-  function recordScore(mode: Mode, roundLength: RoundLength) {
-    const previous = bestOf(best.value, mode, roundLength)
+  function recordScore(mode: Mode, roundLength: RoundLength, continent?: Continent) {
+    const previous = bestOf(best.value, mode, roundLength, continent)
     if (score.value <= (previous ?? 0)) return
     isNewBest.value = previous !== undefined // a first game isn't a "new record" yet
-    best.value = withBest(best.value, mode, roundLength, score.value)
+    best.value = withBest(best.value, mode, roundLength, score.value, continent)
     saveBestScores(best.value)
   }
 
-  function bestFor(mode: Mode) {
-    return bestOf(best.value, mode, length.value)
+  function bestFor(mode: Mode, continent?: Continent) {
+    return bestOf(best.value, mode, length.value, continent)
   }
 
   function quit() {

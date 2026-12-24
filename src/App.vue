@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import CollectionScreen from './components/CollectionScreen.vue'
+import ContinentScreen from './components/ContinentScreen.vue'
 import HomeScreen from './components/HomeScreen.vue'
 import QuestionScreen from './components/QuestionScreen.vue'
 import ResultScreen from './components/ResultScreen.vue'
 import { isCollectionTheme, type CollectionTheme } from './game/collection'
-import type { Mode } from './game/types'
+import type { Continent, Mode } from './game/types'
 import { useGameStore } from './stores/game'
 
 const game = useGameStore()
 const showCollection = ref(false)
+const showContinents = ref(false)
 const collectionTheme = ref<CollectionTheme>('countries')
 
 // Make the phone's back button return to the start screen instead of leaving the game.
@@ -22,24 +24,40 @@ function openCollection(theme: CollectionTheme) {
   collectionTheme.value = theme
   showCollection.value = true
 }
+function openContinents() {
+  history.pushState({ continents: true }, '')
+  showContinents.value = true
+}
+function startContinent(continent: Continent) {
+  history.pushState({ playing: true, continent }, '')
+  showContinents.value = false
+  game.start('continent', continent)
+}
 function goHome() {
   // A country sheet sits on top of the collection, so leaving needs two steps back.
   if (history.state?.country) history.go(-2)
-  else if (history.state?.playing || history.state?.collection) history.back()
+  else if (history.state?.playing || history.state?.collection || history.state?.continents) history.back()
   else {
     game.quit()
     showCollection.value = false
+    showContinents.value = false
   }
+}
+function leaveResults() {
+  // A continent round sits on top of the continent list; Domů returns to the start screen.
+  if (history.state?.playing && history.state?.continent) history.go(-2)
+  else goHome()
 }
 function onPop() {
   game.quit()
   showCollection.value = Boolean(history.state?.collection)
+  showContinents.value = Boolean(history.state?.continents)
   if (showCollection.value) {
     collectionTheme.value = isCollectionTheme(history.state?.theme) ? history.state.theme : 'countries'
   }
 }
 onMounted(() => {
-  if (history.state?.playing || history.state?.collection) history.replaceState(null, '')
+  if (history.state?.playing || history.state?.collection || history.state?.continents) history.replaceState(null, '')
   window.addEventListener('popstate', onPop)
 })
 onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
@@ -47,7 +65,8 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
 
 <template>
   <CollectionScreen v-if="showCollection" :theme="collectionTheme" @home="goHome" />
-  <HomeScreen v-else-if="!game.session" @start="start" @collection="openCollection" />
-  <ResultScreen v-else-if="game.session.phase === 'finished'" @home="goHome" />
+  <ContinentScreen v-else-if="showContinents && !game.session" @home="goHome" @pick="startContinent" />
+  <HomeScreen v-else-if="!game.session" @start="start" @collection="openCollection" @continents="openContinents" />
+  <ResultScreen v-else-if="game.session.phase === 'finished'" @home="leaveResults" />
   <QuestionScreen v-else @quit="goHome" />
 </template>

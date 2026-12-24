@@ -1,12 +1,14 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import data from '../data/countries.json'
+import { CONTINENTS, countriesOn } from './continents'
 import { createRound } from './questions'
 import { createSession, mistakesOf, nextQuestion, scoreOf, submitAnswer } from './session'
-import type { Country, Mode } from './types'
+import type { Continent, Country, Mode } from './types'
 
 const countries: Country[] = data
 const modes: Mode[] = ['flag', 'capital', 'map', 'mix']
+const continents = CONTINENTS.map((continent) => continent.id)
 
 describe('country data', () => {
   it('has unique names and capitals, and every image exists', () => {
@@ -60,6 +62,29 @@ describe('createRound', () => {
       }
     }
     expect(seen).toEqual(sameName)
+  })
+
+  it.each(continents)('keeps a continent round inside that continent (%s)', (continent: Continent) => {
+    const pool = countriesOn(countries, continent)
+    const names = new Set(pool.map((country) => country.name))
+    const capitals = new Set(pool.flatMap((country) => country.capital ?? []))
+    for (let i = 0; i < 80; i++) {
+      for (const count of [10, 30]) {
+        const round = createRound('continent', `c-${continent}-${i}`, countries, count, continent)
+        expect(round).toHaveLength(Math.min(count, pool.length))
+        expect(new Set(round.map((q) => q.countryCode)).size).toBe(round.length)
+        expect(new Set(round.map((q) => q.type)).size).toBe(3)
+        for (const q of round) {
+          const country = pool.find((item) => item.code === q.countryCode)
+          expect(country, q.countryCode).toBeTruthy()
+          expect(new Set(q.options).size).toBe(4)
+          expect(q.options[q.correctIndex]).toBe(q.type === 'capital' ? country!.capital : country!.name)
+          for (const option of q.options) {
+            expect(q.type === 'capital' ? capitals.has(option) : names.has(option), option).toBe(true)
+          }
+        }
+      }
+    }
   })
 
   it('never offers near-identical flags together', () => {

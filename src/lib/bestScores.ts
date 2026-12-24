@@ -1,20 +1,27 @@
-import type { Mode } from '../game/types'
+import type { Continent, Mode } from '../game/types'
 import type { RoundLength } from './roundLength'
 
 const KEY = 'zemekviz:best'
+type BestKey = `${Mode}:${RoundLength}` | `continent:${Continent}:${RoundLength}`
 /** Older versions stored a plain score per mode; those games were always 10 questions. */
-export type BestScores = Partial<Record<`${Mode}:${RoundLength}`, number>>
+export type BestScores = Partial<Record<BestKey, number>>
 
-function key(mode: Mode, length: RoundLength): `${Mode}:${RoundLength}` {
-  return `${mode}:${length}`
+function key(mode: Mode, length: RoundLength, continent?: Continent): BestKey {
+  return continent ? `continent:${continent}:${length}` : `${mode}:${length}`
 }
 
-export function bestOf(scores: BestScores, mode: Mode, length: RoundLength): number | undefined {
-  return scores[key(mode, length)]
+export function bestOf(scores: BestScores, mode: Mode, length: RoundLength, continent?: Continent): number | undefined {
+  return scores[key(mode, length, continent)]
 }
 
-export function withBest(scores: BestScores, mode: Mode, length: RoundLength, score: number): BestScores {
-  return { ...scores, [key(mode, length)]: score }
+export function withBest(
+  scores: BestScores,
+  mode: Mode,
+  length: RoundLength,
+  score: number,
+  continent?: Continent,
+): BestScores {
+  return { ...scores, [key(mode, length, continent)]: score }
 }
 
 // Storage can be unavailable (e.g. private browsing); the game works without it.
@@ -27,6 +34,9 @@ export function loadBestScores(): BestScores {
       // "flag" from before round lengths existed becomes "flag:10".
       const migrated = name.includes(':') ? name : `${name}:10`
       if (/^(flag|capital|map|mix):(10|30)$/.test(migrated)) scores[migrated as keyof BestScores] = value
+      if (/^continent:(Europe|Asia|Africa|Americas|Oceania):(10|30)$/.test(migrated)) {
+        scores[migrated as keyof BestScores] = value
+      }
     }
     return scores
   } catch {

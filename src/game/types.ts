@@ -1,5 +1,6 @@
 export type QuestionType = 'flag' | 'capital' | 'map'
-export type Mode = QuestionType | 'mix'
+export type Mode = QuestionType | 'mix' | 'continent'
+export type Continent = 'Europe' | 'Asia' | 'Africa' | 'Americas' | 'Oceania'
 
 export interface Country {
   code: string
@@ -35,6 +36,8 @@ export interface Player {
 export interface Session {
   seed: string
   mode: Mode
+  /** Set when the round is limited to one continent. */
+  continent?: Continent
   questions: Question[]
   players: Player[]
   /** Chosen option per question, for each player id */

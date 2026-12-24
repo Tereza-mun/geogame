@@ -3,7 +3,13 @@ import type { Mode, Player, Question, Session } from './types'
 // Pure functions: they take a session and return a new one. The screens and
 // (later) a multiplayer server can share exactly the same rules.
 
-export function createSession(input: { seed: string; mode: Mode; questions: Question[]; players: Player[] }): Session {
+export function createSession(input: {
+  seed: string
+  mode: Mode
+  continent?: Session['continent']
+  questions: Question[]
+  players: Player[]
+}): Session {
   return {
     ...input,
     answers: Object.fromEntries(input.players.map((p) => [p.id, []])),

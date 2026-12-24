@@ -5,13 +5,14 @@ import type { Mode } from '../game/types'
 import { ROUND_LENGTHS } from '../lib/roundLength'
 import { useGameStore } from '../stores/game'
 
-defineEmits<{ start: [mode: Mode]; collection: [theme: CollectionTheme] }>()
+defineEmits<{ start: [mode: Mode]; collection: [theme: CollectionTheme]; continents: [] }>()
 const game = useGameStore()
 
 const modes: { mode: Mode; title: string; text: string }[] = [
   { mode: 'flag', title: 'Vlajky', text: 'Najdi zemi podle vlajky' },
   { mode: 'capital', title: 'Hlavní města', text: 'Najdi hlavní město' },
   { mode: 'map', title: 'Státy na mapě', text: 'Najdi stát podle mapy' },
+  { mode: 'continent', title: 'Kontinenty', text: 'Vyber jeden kontinent' },
   { mode: 'mix', title: 'Mix otázek', text: 'Vlajky, města i mapy' },
 ]
 
@@ -36,7 +37,9 @@ const collections = computed(() => [
   },
 ])
 
-onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode)), 200))
+onMounted(() =>
+  setTimeout(() => modes.forEach(({ mode }) => mode !== 'continent' && game.prepare(mode)), 200),
+)
 </script>
 
 <template>
@@ -60,12 +63,12 @@ onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode))
       </button>
     </div>
 
-    <ul class="grid min-h-0 flex-1 grid-rows-4 gap-3 short:gap-2 md:flex-none md:grid-rows-none md:gap-3">
+    <ul class="grid min-h-0 flex-1 grid-rows-5 gap-3 short:gap-2 md:flex-none md:grid-rows-none md:gap-3">
       <li v-for="m in modes" :key="m.mode" class="min-h-0 min-w-0">
         <button
           type="button"
           class="flex h-full w-full min-w-0 items-center gap-3 overflow-hidden rounded-2xl bg-abyss px-4 py-3 text-left transition active:scale-[.98] hover:bg-[#071a20] short:px-3 short:py-2 md:h-auto md:gap-4 md:px-4 md:py-3.5"
-          @click="$emit('start', m.mode)"
+          @click="m.mode === 'continent' ? $emit('continents') : $emit('start', m.mode)"
         >
           <span class="grid h-14 w-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-sea text-deep short:h-11 short:w-14 md:h-15 md:w-20">
             <svg v-if="m.mode === 'flag'" viewBox="0 0 48 48" class="h-11 short:h-9" aria-hidden="true">
@@ -85,6 +88,11 @@ onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode))
               <path fill="#e4572e" d="M24 28.5c-6.2-7.2-9-11.2-9-15.2a9 9 0 0 1 18 0c0 4-2.8 8-9 15.2z" />
               <circle cx="24" cy="13.2" r="3.1" fill="#fffdf7" stroke="none" />
             </svg>
+            <svg v-else-if="m.mode === 'continent'" viewBox="0 0 48 48" class="h-11 short:h-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="24" cy="24" r="16" />
+              <path d="M8.5 24h31M24 8.5c4.2 4.4 6.4 9.6 6.4 15.5S28.2 35.1 24 39.5C19.8 35.1 17.6 29.9 17.6 24S19.8 12.9 24 8.5" />
+              <path fill="#e4572e" stroke="none" d="M18.2 16.2c2.4-1.1 4.2.2 5.4 1.8 1.4-2.2 3.8-2.6 5.6-1.2 1.2 2.4-.2 4.2-1.8 5.2-2.2.6-4.4-.4-5.8-1.8-1.6.8-3.2.2-3.4-1.6.2-1.2.8-1.8 0-2.4z" />
+            </svg>
             <svg v-else viewBox="0 0 48 48" class="h-10 short:h-9" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path stroke="currentColor" d="M6 15h7c10 0 12 18 22 18h6m-6-6 6 6-6 6" />
               <path stroke="#e4572e" d="M6 33h7c3 0 5.5-1.7 7.5-4M27 19c2-2.3 4.5-4 8-4h6m-6-6 6 6-6 6" />
@@ -96,7 +104,7 @@ onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode))
           </span>
           <!-- Always the same width, so a record appearing can't shove the text sideways. -->
           <span class="w-16 shrink-0 text-right text-sm leading-tight text-sea">
-            <template v-if="game.bestFor(m.mode)">
+            <template v-if="m.mode !== 'continent' && game.bestFor(m.mode)">
               Rekord
               <b class="block text-base text-sun">{{ game.bestFor(m.mode) }}/{{ game.length }}</b>
             </template>
