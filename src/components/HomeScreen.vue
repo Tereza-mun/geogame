@@ -4,7 +4,6 @@ import CurrencyIcon from './CurrencyIcon.vue'
 import QuizIcon from './QuizIcon.vue'
 import type { CollectionTheme } from '../game/collection'
 import type { Mode } from '../game/types'
-import { ROUND_LENGTHS } from '../lib/roundLength'
 import { useGameStore } from '../stores/game'
 
 defineEmits<{ start: [mode: Mode]; collection: [theme: CollectionTheme]; continents: [] }>()
@@ -56,27 +55,12 @@ onMounted(() =>
 </script>
 
 <template>
-  <main class="screen home gap-3 short:gap-2 land:grid land:grid-cols-[minmax(0,1fr)_18rem] land:grid-rows-[auto_minmax(0,1fr)_auto] land:gap-x-4 land:gap-y-2 md:justify-center md:gap-5">
-    <header class="shrink-0 land:self-center">
+  <main class="screen home gap-3 short:gap-2 land:gap-2 md:justify-center md:gap-5">
+    <header class="shrink-0">
       <h1 class="text-4xl font-extrabold tracking-tight short:text-3xl land:text-3xl md:text-5xl">Zeměkvíz</h1>
-      <!-- <p class="mt-1 text-lg text-sea land:hidden md:mt-2">Vyber počet otázek</p> -->
     </header>
 
-    <div class="grid shrink-0 grid-cols-2 gap-2 land:w-72 land:self-center" role="group" aria-label="Počet otázek">
-      <button
-        v-for="n in ROUND_LENGTHS"
-        :key="n"
-        type="button"
-        class="h-10 rounded-xl text-base font-bold transition short:h-9 land:h-9 md:h-10"
-        :class="game.length === n ? 'bg-sun text-deep' : 'bg-abyss text-sea'"
-        :aria-pressed="game.length === n"
-        @click="game.setLength(n)"
-      >
-        {{ n }} otázek
-      </button>
-    </div>
-
-    <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto land:col-span-2 land:grid land:grid-cols-[minmax(0,1.35fr)_minmax(16rem,0.9fr)] land:gap-3 land:overflow-hidden md:flex-none md:overflow-visible short:gap-3">
+    <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto land:grid land:grid-cols-[minmax(0,1.35fr)_minmax(16rem,0.9fr)] land:gap-3 land:overflow-hidden md:flex-none md:overflow-visible short:gap-3">
       <section class="flex min-h-0 flex-col gap-2 land:min-h-0 land:flex-1" aria-labelledby="themes-heading">
         <h2 id="themes-heading" class="shrink-0 text-lg font-extrabold short:text-base land:text-base">Témata</h2>
         <ul class="grid grid-cols-2 gap-2 short:gap-1.5 land:min-h-0 land:flex-1 land:grid-rows-2">
@@ -148,7 +132,7 @@ onMounted(() =>
       </div>
     </div>
 
-    <section class="shrink-0 land:col-span-2" aria-labelledby="collections-heading">
+    <section class="shrink-0" aria-labelledby="collections-heading">
       <h2 id="collections-heading" class="mb-2 text-lg font-extrabold short:mb-1.5 short:text-base land:mb-1 land:text-base">
         Tvoje úspěchy
       </h2>

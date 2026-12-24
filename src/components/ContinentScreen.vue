@@ -14,7 +14,7 @@ const continents = computed(() =>
     return {
       ...continent,
       count,
-      questions: Math.min(game.length, count),
+      questions: game.length,
       best: game.bestFor('continent', continent.id),
     }
   }),
@@ -44,12 +44,12 @@ onMounted(() => {
         <button
           type="button"
           class="flex w-full items-center gap-3 rounded-2xl bg-abyss px-4 py-3.5 text-left transition active:scale-[.98] hover:bg-[#071a20]"
-          :aria-label="`${continent.name}, ${continent.questions} otázek`"
+          :aria-label="continent.name"
           @click="$emit('pick', continent.id)"
         >
           <span class="min-w-0 flex-1">
             <span class="block text-lg font-bold leading-tight">{{ continent.name }}</span>
-            <span class="block text-sea">{{ continent.count }} zemí · {{ continent.questions }} otázek</span>
+            <span class="block text-sea">{{ continent.count }} zemí</span>
           </span>
           <span class="w-16 shrink-0 text-right text-sm leading-tight text-sea">
             <template v-if="continent.best">
