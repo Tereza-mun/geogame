@@ -3,8 +3,9 @@ import { countriesOn } from './continents'
 import type { Continent, Country, Mode, Question, QuestionType } from './types'
 
 export const QUESTIONS_PER_ROUND = 10
-const MIX_TYPES: QuestionType[] = ['flag', 'capital', 'map']
+const MIX_TYPES: QuestionType[] = ['flag', 'capital', 'map', 'currency']
 const CONTINENT_TYPES: QuestionType[] = ['flag', 'capital', 'map', 'currency']
+const OCEANIA_TYPES: QuestionType[] = ['flag', 'capital', 'map']
 
 /** Flags too alike to be offered in the same question. */
 const LOOKALIKE_FLAGS = [
@@ -92,7 +93,7 @@ export function createRound(
   const size = Math.min(count, pool.length)
   // Oceania has only two familiar currencies, both the dollar, so that round stays flag, capital and map.
   const mixedTypes =
-    mode === 'continent' ? (continent === 'Oceania' ? MIX_TYPES : CONTINENT_TYPES) : mode === 'mix' ? MIX_TYPES : null
+    mode === 'continent' ? (continent === 'Oceania' ? OCEANIA_TYPES : CONTINENT_TYPES) : mode === 'mix' ? MIX_TYPES : null
   const random = createRandom(continent ? `${mode}:${continent}:${seed}` : `${mode}:${seed}`)
   const types = shuffle(
     Array.from({ length: size }, (_, i) => (mixedTypes ? mixedTypes[i % mixedTypes.length]! : mode)),

@@ -55,8 +55,14 @@ describe('createRound', () => {
     expect(createRound('mix', 'a', countries)).not.toEqual(createRound('mix', 'b', countries))
   })
 
-  it('mixes all three types', () => {
-    expect(new Set(createRound('mix', 'x', countries).map((q) => q.type)).size).toBe(3)
+  it('mixes flags, capitals, maps and currencies', () => {
+    const round = createRound('mix', 'x', countries)
+    expect(new Set(round.map((q) => q.type))).toEqual(new Set(['flag', 'capital', 'map', 'currency']))
+    for (const q of round.filter((question) => question.type === 'currency')) {
+      const country = countries.find((item) => item.code === q.countryCode)!
+      expect(country.currency.length).toBeGreaterThan(0)
+      expect(q.options[q.correctIndex]).toBe(country.currency)
+    }
   })
 
   it('can make a long round of 30 different countries', () => {

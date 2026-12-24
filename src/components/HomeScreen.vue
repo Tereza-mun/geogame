@@ -15,7 +15,7 @@ const modes: { mode: Mode; title: string; text: string }[] = [
   { mode: 'map', title: 'Státy na mapě', text: 'Najdi stát podle mapy' },
   { mode: 'currency', title: 'Měny', text: 'Najdi měnu země' },
   { mode: 'continent', title: 'Kontinenty', text: 'Vyber jeden kontinent' },
-  { mode: 'mix', title: 'Mix otázek', text: 'Vlajky, města i mapy' },
+  { mode: 'mix', title: 'Mix otázek', text: 'Vlajky, města, mapy i měny' },
 ]
 
 const collections = computed(() => [
