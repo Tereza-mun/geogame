@@ -248,8 +248,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
       <section class="w-full max-w-sm rounded-3xl bg-deep-2 px-4 py-4 text-paper" role="dialog" aria-modal="true" aria-labelledby="match-stats-title">
         <div class="flex items-start justify-between gap-3">
           <div>
-            <h2 id="match-stats-title" class="text-xl font-extrabold">Tvoje zápasy</h2>
-            <p class="mt-1 text-sea">Vyhrané zápasy: {{ game.matches?.wins ?? 0 }} z {{ game.matches?.played ?? 0 }}.</p>
+            <h2 id="match-stats-title" class="text-xl font-extrabold">Tvoje úspěšnost</h2>
+            <p class="mt-1 text-sea">Vyhrané duely: {{ game.matches?.wins ?? 0 }} z {{ game.matches?.played ?? 0 }}.</p>
           </div>
           <button type="button" class="grid size-10 shrink-0 place-items-center rounded-full hover:bg-deep" aria-label="Zavřít" @click="closeStats">
             <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
@@ -263,7 +263,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
             <dd class="text-2xl font-extrabold tabular-nums">{{ game.matches?.wins ?? 0 }}</dd>
           </div>
           <div class="rounded-2xl bg-abyss px-3 py-2">
-            <dt class="text-sm text-sea">Zápasy</dt>
+            <dt class="text-sm text-sea">Počet duelů</dt>
             <dd class="text-2xl font-extrabold tabular-nums">{{ game.matches?.played ?? 0 }}</dd>
           </div>
           <div class="rounded-2xl bg-abyss px-3 py-2">
