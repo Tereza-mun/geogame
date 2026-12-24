@@ -1,6 +1,25 @@
 <script lang="ts">
-// MapZoom remounts on every question. Keep the hint flag for the whole visit.
+// MapZoom remounts on every question. Remember the hint after the first time it is shown.
+const HINT_KEY = 'zemekviz:pinch-hint'
 let pinchHintShown = false
+
+function hintAlreadyShown() {
+  if (pinchHintShown) return true
+  try {
+    return localStorage.getItem(HINT_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function rememberHint() {
+  pinchHintShown = true
+  try {
+    localStorage.setItem(HINT_KEY, '1')
+  } catch {
+    // ignore
+  }
+}
 </script>
 
 <script setup lang="ts">
@@ -47,8 +66,10 @@ function dismissHint() {
 }
 
 function showHint() {
-  if (pinchHintShown) return
-  pinchHintShown = true
+  if (hintAlreadyShown()) return
+  // The hint is only drawn on touch devices. A mouse visit should not use up the one showing.
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+  rememberHint()
   hint.value = true
   window.clearTimeout(hintTimer)
   hintTimer = window.setTimeout(dismissHint, 5000)
