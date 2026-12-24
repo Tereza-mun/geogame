@@ -24,7 +24,7 @@ function submit() {
   <main class="screen relative h-dvh max-h-dvh gap-5 overflow-hidden pb-0 land:gap-2 land:pt-2">
     <header class="shrink-0">
       <h1 ref="heading" tabindex="-1" class="text-4xl font-extrabold tracking-tight land:text-2xl">Welcome to Zeměkvíz</h1>
-      <p class="mt-3 text-lg text-sea land:mt-1 land:text-base">Zjisti, jaké máš znalosti zeměpisu, nebo se poměř s kamarády.</p>
+      <p class="mt-3 text-lg text-sea land:mt-1 land:text-base">Zjisti, jaké máš znalosti zeměpisu, sbírej kolekce nebo se poměř s kamarády.</p>
     </header>
 
     <form class="flex min-h-0 flex-1 flex-col gap-5 land:gap-2" @submit.prevent="submit">

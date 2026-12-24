@@ -115,6 +115,18 @@ function goHome() {
     showContinents.value = false
   }
 }
+function goStart() {
+  const state = history.state
+  if (!state?.playersPick && !state?.lengthPick && !state?.opponentPick && !state?.playing && !state?.continents) {
+    goHome()
+    return
+  }
+  let steps = 1
+  if (state.lengthPick || state.opponentPick || state.playing) steps += 1
+  if (state.playing) steps += 1
+  if (isContinent(state.continent)) steps += 1
+  history.go(-steps)
+}
 function leaveResults() {
   // Return past the setup screens to the start screen. A continent round also sits on the continent list.
   if (history.state?.playing && history.state?.continent) history.go(-4)
@@ -159,6 +171,7 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
     v-else-if="pickingOpponent && pending && !game.session"
     :saved="opponent"
     @home="goHome"
+    @start="goStart"
     @done="startDuo"
     @reset="resetOpponent"
   />
@@ -167,6 +180,7 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
     :mode="pending.mode"
     :continent="pending.continent"
     @home="goHome"
+    @start="goStart"
     @pick="startWithLength"
   />
   <PlayersScreen
@@ -174,10 +188,11 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
     :mode="pending.mode"
     :continent="pending.continent"
     @home="goHome"
+    @start="goStart"
     @pick="choosePlayers"
   />
-  <ContinentScreen v-else-if="showContinents && !game.session" @home="goHome" @pick="startContinent" />
+  <ContinentScreen v-else-if="showContinents && !game.session" @home="goHome" @start="goStart" @pick="startContinent" />
   <HomeScreen v-else-if="!game.session" :profile="profile!" @start="start" @collection="openCollection" @continents="openContinents" />
-  <ResultScreen v-else-if="game.session.phase === 'finished'" @home="leaveResults" />
+  <ResultScreen v-else-if="game.session.phase === 'finished'" @home="leaveResults" @start="goStart" />
   <QuestionScreen v-else @quit="goHome" />
 </template>

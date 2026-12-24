@@ -2,9 +2,10 @@
 import { computed, onMounted, useTemplateRef } from 'vue'
 import { continentName } from '../game/continents'
 import type { Continent, Mode } from '../game/types'
+import HomeButton from './HomeButton.vue'
 
 const props = defineProps<{ mode: Mode; continent?: Continent }>()
-defineEmits<{ home: []; pick: [duo: boolean] }>()
+defineEmits<{ home: []; start: []; pick: [duo: boolean] }>()
 const heading = useTemplateRef('heading')
 
 const TITLES: Record<Mode, string> = {
@@ -26,7 +27,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="screen gap-4">
+  <main class="screen gap-4 pb-16">
     <header class="flex items-center gap-3">
       <button type="button" class="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep-2" aria-label="Zpět" @click="$emit('home')">
         <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
@@ -46,7 +47,7 @@ onMounted(() => {
           </svg>
           Jeden hráč
         </span>
-        <span class="mt-1 block font-semibold">Hraješ sám a odpovědi se ukládají do sbírky.</span>
+        <span class="mt-1 block font-semibold">Hraješ sám a správné odpovědi se ti ukládají do kolekce.</span>
       </button>
       <button type="button" class="rounded-2xl bg-sun px-4 py-4 text-left text-deep transition active:scale-[.98]" @click="$emit('pick', true)">
         <span class="flex items-center gap-2 text-xl font-extrabold">
@@ -62,8 +63,9 @@ onMounted(() => {
           </span>
           Dva hráči
         </span>
-        <span class="mt-1 block font-semibold">Střídáte se a každý dostane 10 otázek. Odpovědi se do sbírky nezapisují.</span>
+        <span class="mt-1 block font-semibold">Střídáte se a každý dostane 10 otázek. Odpovědi se do kolekce nezapisují.</span>
       </button>
     </div>
+    <HomeButton @click="$emit('start')" />
   </main>
 </template>

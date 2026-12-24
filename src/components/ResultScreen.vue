@@ -4,8 +4,9 @@ import { questionsFor, scoreOf } from '../game/session'
 import { isAvatarId } from '../lib/profile'
 import { useGameStore } from '../stores/game'
 import AvatarIcon from './AvatarIcon.vue'
+import HomeButton from './HomeButton.vue'
 
-defineEmits<{ home: [] }>()
+defineEmits<{ home: []; start: [] }>()
 const game = useGameStore()
 const heading = useTemplateRef('heading')
 
@@ -47,7 +48,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <main v-if="game.duo" class="screen gap-3 short:gap-2 land:grid land:max-w-3xl land:grid-cols-2 land:items-center land:gap-x-6">
+  <main v-if="game.duo" class="screen gap-3 pb-16 short:gap-2 land:grid land:max-w-3xl land:grid-cols-2 land:items-center land:gap-x-6 land:pb-14">
     <div v-if="winner" class="pointer-events-none fixed inset-0 z-40 overflow-hidden" aria-hidden="true">
       <span
         v-for="(piece, i) in confetti"
@@ -94,6 +95,7 @@ onMounted(() => {
         </button>
       </div>
     </div>
+    <HomeButton @click="$emit('start')" />
   </main>
 
   <main v-else class="screen gap-6 pb-0!">

@@ -3,9 +3,10 @@ import { computed, onMounted, useTemplateRef } from 'vue'
 import { continentName } from '../game/continents'
 import type { Continent, Mode } from '../game/types'
 import { ROUND_LENGTHS, type RoundLength } from '../lib/roundLength'
+import HomeButton from './HomeButton.vue'
 
 const props = defineProps<{ mode: Mode; continent?: Continent }>()
-defineEmits<{ home: []; pick: [length: RoundLength] }>()
+defineEmits<{ home: []; start: []; pick: [length: RoundLength] }>()
 const heading = useTemplateRef('heading')
 
 const TITLES: Record<Mode, string> = {
@@ -27,7 +28,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="screen gap-4">
+  <main class="screen gap-4 pb-16 land:gap-2 land:pt-2">
     <header class="flex items-center gap-3">
       <button type="button" class="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep-2" aria-label="Zpět" @click="$emit('home')">
         <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
@@ -44,7 +45,7 @@ onMounted(() => {
         v-for="n in ROUND_LENGTHS"
         :key="n"
         type="button"
-        class="h-16 rounded-2xl bg-sun text-xl font-extrabold text-deep transition active:scale-[.98]"
+        class="h-16 rounded-2xl bg-sun text-xl font-extrabold text-deep transition active:scale-[.98] land:h-11"
         @click="$emit('pick', n)"
       >
         {{ n }} otázek
@@ -54,5 +55,6 @@ onMounted(() => {
     <p v-if="mode === 'neighbors'" class="rounded-2xl bg-abyss px-4 py-3.5 text-paper">
       Tento kvíz je trochu jiný než ostatní. Správně může být více zemí najednou. Vždy je alespoň jedna odpověď správně. Za souseda se počítá i země spojená mostem. Označ všechny sousední země a potom klepni na Potvrdit.
     </p>
+    <HomeButton @click="$emit('start')" />
   </main>
 </template>

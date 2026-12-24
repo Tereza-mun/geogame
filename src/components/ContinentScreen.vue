@@ -3,8 +3,9 @@ import { computed, onMounted, useTemplateRef } from 'vue'
 import { CONTINENTS, countriesOn } from '../game/continents'
 import type { Continent } from '../game/types'
 import { useGameStore } from '../stores/game'
+import HomeButton from './HomeButton.vue'
 
-defineEmits<{ home: []; pick: [continent: Continent] }>()
+defineEmits<{ home: []; start: []; pick: [continent: Continent] }>()
 const game = useGameStore()
 const heading = useTemplateRef('heading')
 
@@ -26,7 +27,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="screen gap-4">
+  <main class="screen gap-4 pb-16 land:gap-2 land:pt-2">
     <header class="flex items-center gap-3">
       <button type="button" class="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep-2" aria-label="Zpět" @click="$emit('home')">
         <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
@@ -37,20 +38,21 @@ onMounted(() => {
       </div>
     </header>
 
-    <ul class="grid gap-3">
+    <ul class="grid gap-3 land:gap-1.5">
       <li v-for="continent in continents" :key="continent.id">
         <button
           type="button"
-          class="flex w-full items-center gap-3 rounded-2xl bg-abyss px-4 py-3.5 text-left transition active:scale-[.98] hover:bg-[#071a20]"
+          class="flex w-full items-center gap-3 rounded-2xl bg-abyss px-4 py-3.5 text-left transition active:scale-[.98] hover:bg-[#071a20] land:py-1.5"
           :aria-label="continent.name"
           @click="$emit('pick', continent.id)"
         >
-          <span class="min-w-0 flex-1">
-            <span class="block text-lg font-bold leading-tight">{{ continent.name }}</span>
-            <span class="block text-sea">{{ continent.count }} zemí</span>
+          <span class="min-w-0 flex-1 land:flex land:items-baseline land:justify-between land:gap-3">
+            <span class="block text-lg font-bold leading-tight land:text-base">{{ continent.name }}</span>
+            <span class="block text-sea land:text-sm">{{ continent.count }} zemí</span>
           </span>
         </button>
       </li>
     </ul>
+    <HomeButton @click="$emit('start')" />
   </main>
 </template>
