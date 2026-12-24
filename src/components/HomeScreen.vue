@@ -137,10 +137,19 @@ onMounted(() =>
           v-for="item in collections"
           :key="item.id"
           type="button"
-          class="grid min-w-0 flex-1 grid-rows-[2.25rem_1rem_1rem] items-center justify-items-center gap-1 overflow-hidden rounded-2xl bg-sun px-0.5 py-2.5 text-center text-deep transition active:scale-[.98] short:grid-rows-[2rem_1rem_1rem] short:py-2 md:gap-1.5 md:px-2 md:py-3"
-          :aria-label="`${item.title}, ${item.done} z ${item.needed}`"
+          class="relative grid min-w-0 flex-1 grid-rows-[2.25rem_1rem_1rem] items-center justify-items-center gap-1 overflow-visible rounded-2xl bg-sun px-0.5 py-2.5 text-center text-deep transition active:scale-[.98] short:grid-rows-[2rem_1rem_1rem] short:py-2 md:gap-1.5 md:px-2 md:py-3"
+          :aria-label="item.done === item.needed ? `${item.title}, ${item.done} z ${item.needed}, kompletní` : `${item.title}, ${item.done} z ${item.needed}`"
           @click="$emit('collection', item.id)"
         >
+          <span
+            v-if="item.done === item.needed"
+            class="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-[#3dbe74] text-white md:size-5"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 24 24" class="size-2.5 md:size-3" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m5 13 5 5L20 7" />
+            </svg>
+          </span>
           <span class="grid h-full w-full place-items-center">
             <svg v-if="item.id === 'countries'" viewBox="0 0 48 48" class="h-8 w-8 shrink-0 short:h-7 short:w-7" fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M6 34.5 16 30l8 4.5 8-4.5 10 4.5" />
