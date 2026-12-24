@@ -102,10 +102,22 @@ export function countriesForTheme<T extends { name: string; capital: string | nu
   return countries.filter((country) => skillsFor(country).includes(theme))
 }
 
-/** A continent is collected once every country on it is collected. */
+/** Questions the quiz can ask about one continent: flags, maps, capitals, and the currencies it keeps. */
+export function continentProgress(
+  collection: Collection,
+  countries: Collectible[],
+  continent: Continent,
+): { done: number; needed: number } {
+  return topicTotals(
+    collection,
+    countries.filter((country) => country.region === continent),
+  )
+}
+
+/** A continent is collected once every question the quiz asks about it is known. */
 export function isContinentCollected(collection: Collection, countries: Collectible[], continent: Continent) {
-  const local = countries.filter((country) => country.region === continent)
-  return local.length > 0 && local.every((country) => isCollected(collection, country))
+  const progress = continentProgress(collection, countries, continent)
+  return progress.needed > 0 && progress.done === progress.needed
 }
 
 export function continentTotals(collection: Collection, countries: Collectible[]): { done: number; needed: number } {

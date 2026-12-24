@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { continentTotals, countriesForTheme, isCollected, isKnown, recordCorrect, skillTotals, topicProgress, topicTotals } from './collection'
+import { continentProgress, continentTotals, countriesForTheme, isCollected, isKnown, recordCorrect, skillTotals, topicProgress, topicTotals } from './collection'
 
 describe('collection', () => {
   it('counts a topic after one correct answer', () => {
@@ -79,20 +79,30 @@ describe('collection', () => {
     expect(countriesForTheme([...countries, { code: 'ao', name: 'Angola', capital: 'Luanda', currency: '', map: true }], 'currency').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
   })
 
-  it('collects a continent only after every country on it is collected', () => {
+  it('collects a continent only after every question about it is known', () => {
     const countries = [
       { code: 'cz', name: 'Česko', capital: 'Praha', currency: 'česká koruna', map: true, region: 'Europe' },
       { code: 'sk', name: 'Slovensko', capital: 'Bratislava', currency: 'euro', map: true, region: 'Europe' },
       { code: 'jp', name: 'Japonsko', capital: 'Tokio', currency: 'japonský jen', map: true, region: 'Asia' },
+      { code: 'ao', name: 'Angola', capital: 'Luanda', currency: '', map: true, region: 'Africa' },
     ]
     let c = {}
+    expect(continentProgress(c, countries, 'Europe')).toEqual({ done: 0, needed: 8 })
+    expect(continentProgress(c, countries, 'Africa')).toEqual({ done: 0, needed: 3 })
     expect(continentTotals(c, countries)).toEqual({ done: 0, needed: 5 })
-    for (const skill of ['flag', 'capital', 'map', 'currency'] as const) {
+    for (const skill of ['flag', 'capital', 'map'] as const) {
       c = recordCorrect(c, 'cz', skill)
       c = recordCorrect(c, 'jp', skill)
+      c = recordCorrect(c, 'ao', skill)
     }
+    expect(continentProgress(c, countries, 'Europe')).toEqual({ done: 3, needed: 8 })
+    expect(continentProgress(c, countries, 'Africa')).toEqual({ done: 3, needed: 3 })
     expect(continentTotals(c, countries)).toEqual({ done: 1, needed: 5 })
-    for (const skill of ['flag', 'capital', 'map', 'currency'] as const) c = recordCorrect(c, 'sk', skill)
+    c = recordCorrect(c, 'cz', 'currency')
+    c = recordCorrect(c, 'jp', 'currency')
     expect(continentTotals(c, countries)).toEqual({ done: 2, needed: 5 })
+    for (const skill of ['flag', 'capital', 'map', 'currency'] as const) c = recordCorrect(c, 'sk', skill)
+    expect(continentProgress(c, countries, 'Europe')).toEqual({ done: 8, needed: 8 })
+    expect(continentTotals(c, countries)).toEqual({ done: 3, needed: 5 })
   })
 })

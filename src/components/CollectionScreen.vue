@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { collectedCount, countriesForTheme, isCollected, isContinentCollected, isKnown, skillsFor, type CollectionTheme } from '../game/collection'
+import { continentProgress, countriesForTheme, isCollected, isContinentCollected, isKnown, skillsFor, type CollectionTheme } from '../game/collection'
 import { CONTINENTS, continentName, countriesOn } from '../game/continents'
 import type { Continent, Country, QuestionType } from '../game/types'
 import { useGameStore } from '../stores/game'
@@ -35,7 +35,7 @@ const THEME: Record<CollectionTheme, { title: string; complete: string; hint: st
   continent: {
     title: 'Sbírka kontinentů',
     complete: 'Máš ve sbírce všechny kontinenty.',
-    hint: 'Kontinent získáš do sbírky, až poznáš všechny jeho země.',
+    hint: 'Kontinent získáš do sbírky, až poznáš jeho vlajky, státy, hlavní města a měny.',
   },
 }
 
@@ -48,18 +48,18 @@ const continentList = computed(() => props.theme === 'continent' && !props.conti
 const totals = computed(() => {
   if (props.theme === 'countries') return { done: game.collected, needed: game.countries.length }
   if (props.theme === 'continent' && !props.continent) return game.continents
-  if (props.theme === 'continent') return { done: collectedCount(game.collection, countries.value), needed: countries.value.length }
+  if (props.theme === 'continent' && props.continent) return continentProgress(game.collection, game.countries, props.continent)
   if (props.theme === 'flag') return game.flags
   if (props.theme === 'capital') return game.capitals
   return game.currencies
 })
 const continentGroups = computed(() =>
   CONTINENTS.map((continent) => {
-    const list = countriesOn(game.countries, continent.id)
+    const progress = continentProgress(game.collection, game.countries, continent.id)
     return {
       ...continent,
-      done: collectedCount(game.collection, list),
-      needed: list.length,
+      done: progress.done,
+      needed: progress.needed,
       complete: isContinentCollected(game.collection, game.countries, continent.id),
     }
   }),
@@ -67,7 +67,7 @@ const continentGroups = computed(() =>
 const title = computed(() => (props.theme === 'continent' && props.continent ? continentName(props.continent) : THEME[props.theme].title))
 const hint = computed(() => {
   if (props.theme === 'continent' && props.continent) {
-    return complete.value ? THEME.countries.complete : THEME.countries.hint
+    return complete.value ? 'Máš ve sbírce celý kontinent.' : THEME.continent.hint
   }
   return complete.value ? THEME[props.theme].complete : THEME[props.theme].hint
 })
