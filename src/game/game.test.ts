@@ -132,6 +132,28 @@ describe('createRound', () => {
     expect(createRound('currency', 'long-currency', countries, 30)).toHaveLength(30)
   })
 
+  it('keeps countries from the last three rounds out when enough others remain', () => {
+    const recent: string[][] = []
+    for (let game = 0; game < 6; game++) {
+      const round = createRound('map', `rotate-${game}`, countries, 10, undefined, recent)
+      const codes = round.map((question) => question.countryCode)
+      const blocked = new Set(recent.flat())
+      expect(codes.every((code) => !blocked.has(code))).toBe(true)
+      recent.push(codes)
+      if (recent.length > 3) recent.shift()
+    }
+  })
+
+  it('still fills a round when the recent countries leave too few others', () => {
+    const pool = countries.filter((country) => country.currency).map((country) => country.code)
+    const recent = [pool.slice(0, 30), pool.slice(30, 60), pool.slice(60, 90)]
+    const round = createRound('currency', 'tight-currency', countries, 30, undefined, recent)
+    expect(round).toHaveLength(30)
+    expect(new Set(round.map((question) => question.countryCode)).size).toBe(30)
+    const leftover = new Set(pool.slice(90))
+    expect(round.filter((question) => leftover.has(question.countryCode))).toHaveLength(leftover.size)
+  })
+
   it('never offers near-identical flags together', () => {
     for (let i = 0; i < 1000; i++) {
       for (const q of createRound('flag', `f${i}`, countries)) {

@@ -32,9 +32,11 @@ function fit() {
   if (!maxW || !maxH) return
   let width = maxW
   let height = (width * 3) / 4
+  // On a portrait phone the map stays as wide as the answers. A short slot shortens it instead.
+  const portraitPhone = window.matchMedia('(max-width: 639px) and (orientation: portrait)').matches
   if (height > maxH) {
     height = maxH
-    width = (height * 4) / 3
+    if (!portraitPhone) width = (height * 4) / 3
   }
   frameSize.value = { width: `${width}px`, height: `${height}px` }
 }
@@ -206,7 +208,7 @@ function onWheel(event: WheelEvent) {
           height="480"
           fetchpriority="high"
           draggable="false"
-          class="h-full w-full origin-center object-contain select-none"
+          class="h-full w-full origin-center object-cover select-none"
           :style="imageStyle"
         />
         <p v-if="hint" class="sr-only mouse:hidden">Mapu přiblížíš a oddálíš dvěma prsty.</p>

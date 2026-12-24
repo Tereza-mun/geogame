@@ -8,6 +8,7 @@ import { createSession, mistakesOf, nextQuestion, scoreOf, submitAnswer } from '
 import type { Continent, Country, Mode, Player, Question, Session } from '../game/types'
 import { bestOf, loadBestScores, saveBestScores, withBest } from '../lib/bestScores'
 import { preloadImage } from '../lib/preload'
+import { loadRecent, recentFor, recentKey, rememberRound, saveRecent } from '../lib/recentRounds'
 import { loadRoundLength, saveRoundLength, type RoundLength } from '../lib/roundLength'
 
 const countries: Country[] = data
@@ -19,6 +20,7 @@ export const useGameStore = defineStore('game', () => {
   const isNewBest = ref(false)
   const length = ref<RoundLength>(loadRoundLength())
   const collection = ref<Collection>(loadCollection())
+  const recent = ref(loadRecent())
   /** Countries that became fully collected during the round that just finished. */
   const newlyCollected = ref<Country[]>([])
   /** True only for the round that finished the whole collection. */
@@ -54,7 +56,10 @@ export const useGameStore = defineStore('game', () => {
     let round = prepared.get(id)
     if (!round) {
       const seed = createSeed()
-      round = { seed, questions: createRound(mode, seed, countries, length.value, continent) }
+      round = {
+        seed,
+        questions: createRound(mode, seed, countries, length.value, continent, recentFor(recent.value, recentKey(mode, continent))),
+      }
       prepared.set(id, round)
     }
     preloadImage(round.questions[0]?.image)
@@ -71,6 +76,12 @@ export const useGameStore = defineStore('game', () => {
   function start(mode: Mode, continent?: Continent) {
     const round = prepare(mode, continent)
     prepared.delete(roundId(mode, continent))
+    recent.value = rememberRound(
+      recent.value,
+      recentKey(mode, continent),
+      round.questions.map((question) => question.countryCode),
+    )
+    saveRecent(recent.value)
     isNewBest.value = false
     newlyCollected.value = []
     justCompletedCollection.value = false

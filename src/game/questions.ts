@@ -66,12 +66,26 @@ function createQuestion(target: Country, type: QuestionType, countries: Country[
   }
 }
 
+/** Countries seen in the latest rounds come last, so a new round prefers the others. */
+function preferUnseen(countries: Country[], recent: readonly (readonly string[])[]): Country[] {
+  if (!recent.length) return countries
+  const seenAt = new Map<string, number>()
+  recent.forEach((round, index) => {
+    for (const code of round) seenAt.set(code, index + 1)
+  })
+  return countries
+    .map((country, index) => ({ country, index, seen: seenAt.get(country.code) ?? 0 }))
+    .sort((a, b) => a.seen - b.seen || a.index - b.index)
+    .map((item) => item.country)
+}
+
 export function createRound(
   mode: Mode,
   seed: string,
   countries: Country[],
   count = QUESTIONS_PER_ROUND,
   continent?: Continent,
+  recent: readonly (readonly string[])[] = [],
 ): Question[] {
   const pool = continent ? countriesOn(countries, continent) : countries
   // A continent can have fewer countries than the chosen round length.
@@ -84,7 +98,7 @@ export function createRound(
     Array.from({ length: size }, (_, i) => (mixedTypes ? mixedTypes[i % mixedTypes.length]! : mode)),
     random,
   )
-  const remaining = shuffle(pool, random)
+  const remaining = preferUnseen(shuffle(pool, random), recent)
   const stillNeeded = {
     map: types.filter((type) => type === 'map').length,
     capital: types.filter((type) => type === 'capital').length,
