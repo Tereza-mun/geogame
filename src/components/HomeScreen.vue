@@ -105,6 +105,9 @@ onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode))
         </span>
         <span class="mt-1 block text-sm font-semibold">Výzva: sesbírej všechny země</span>
       </span>
+      <svg viewBox="0 0 24 24" class="size-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m9 6 6 6-6 6" />
+      </svg>
     </button>
   </main>
 </template>

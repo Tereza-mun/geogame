@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, useTemplateRef } from 'vue'
-import { isCollected, knownSkills, skillsFor } from '../game/collection'
+import { topicProgress } from '../game/collection'
 import { useGameStore } from '../stores/game'
 
 defineEmits<{ home: [] }>()
@@ -27,18 +27,29 @@ onMounted(() => {
       </div>
     </header>
 
-    <p class="text-sea">Zemi máš ve sbírce, až ji dvakrát správně poznáš podle vlajky, hlavního města i mapy.</p>
+    <p class="text-sea">Zemi získáš do sbírky, až ji správně poznáš podle vlajky, hlavního města i mapy.</p>
 
     <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4">
       <li
         v-for="c in countries"
         :key="c.code"
         class="rounded-xl bg-abyss p-2 text-center"
-        :class="isCollected(game.collection, c) ? '' : 'opacity-70'"
+        :class="topicProgress(game.collection, c).done ? '' : 'opacity-70'"
       >
-        <img :src="`/flags/${c.flag}`" alt="" width="64" height="48" loading="lazy" class="mx-auto h-12 w-16 rounded object-cover" :class="isCollected(game.collection, c) ? '' : 'grayscale'" />
+        <span class="relative mx-auto block h-12 w-16 overflow-hidden rounded">
+          <img :src="`/flags/${c.flag}`" alt="" width="64" height="48" loading="lazy" class="h-full w-full object-cover grayscale" />
+          <img
+            :src="`/flags/${c.flag}`"
+            alt=""
+            width="64"
+            height="48"
+            loading="lazy"
+            class="absolute inset-0 h-full w-full object-cover"
+            :style="{ clipPath: `inset(0 ${100 - (topicProgress(game.collection, c).done / topicProgress(game.collection, c).needed) * 100}% 0 0)` }"
+          />
+        </span>
         <p class="mt-1 truncate text-sm font-bold" :title="c.name">{{ c.name }}</p>
-        <p class="text-xs text-sea">{{ knownSkills(game.collection, c) }}/{{ skillsFor(c).length }}</p>
+        <p class="text-xs text-sea">{{ topicProgress(game.collection, c).done }}/{{ topicProgress(game.collection, c).needed }}</p>
       </li>
     </ul>
   </main>

@@ -1,7 +1,7 @@
 import type { QuestionType } from './types'
 
-/** How many correct answers a country needs before it counts as known. */
-export const NEEDED = 2
+/** One correct answer is enough for a topic to count as known. */
+export const NEEDED = 1
 export const SKILLS: QuestionType[] = ['flag', 'capital', 'map']
 
 /**
@@ -59,4 +59,12 @@ export function isCollected(collection: Collection, country: { code: string; nam
 
 export function collectedCount(collection: Collection, countries: { code: string; name: string; capital: string | null; map: boolean }[]): number {
   return countries.filter((c) => isCollected(collection, c)).length
+}
+
+/** How many topics are finished, out of the topics this country can be asked about. */
+export function topicProgress(
+  collection: Collection,
+  country: { code: string; name: string; capital: string | null; map: boolean },
+): { done: number; needed: number } {
+  return { done: knownSkills(collection, country), needed: skillsFor(country).length }
 }
