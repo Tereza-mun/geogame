@@ -15,6 +15,13 @@ const message = computed(() => {
   if (share >= 0.5) return 'Dobrá hra!'
   return 'Příště to půjde líp!'
 })
+const confetti = Array.from({ length: 36 }, (_, i) => ({
+  left: `${(i * 17) % 100}%`,
+  delay: `${(i % 9) * 0.12}s`,
+  duration: `${2.4 + (i % 5) * 0.25}s`,
+  color: ['#ffc84a', '#e4572e', '#fffdf7', '#3dbe74', '#cfe6ea'][i % 5],
+  rotate: `${(i * 37) % 360}deg`,
+}))
 
 onMounted(() => {
   window.scrollTo(0, 0)
@@ -25,6 +32,15 @@ onMounted(() => {
 
 <template>
   <main class="screen gap-6 pb-0!">
+    <div v-if="game.justCompletedCollection" class="pointer-events-none fixed inset-0 z-40 overflow-hidden" aria-hidden="true">
+      <span
+        v-for="(piece, i) in confetti"
+        :key="i"
+        class="confetti absolute top-[-1.5rem] h-3 w-2 rounded-sm"
+        :style="{ left: piece.left, background: piece.color, animationDelay: piece.delay, animationDuration: piece.duration, '--spin': piece.rotate }"
+      />
+    </div>
+
     <header class="pt-6 text-center">
       <h1 ref="heading" tabindex="-1">
         <span class="block text-7xl font-extrabold tabular-nums text-sun">{{ game.score }}<span class="text-4xl text-sea"> z {{ total }}</span></span>
@@ -34,6 +50,11 @@ onMounted(() => {
         {{ game.isNewBest ? 'Nový rekord!' : `Tvůj rekord: ${game.bestFor(mode) ?? 0} z ${total}` }}
       </p>
     </header>
+
+    <section v-if="game.justCompletedCollection" class="rounded-2xl bg-sun px-4 py-5 text-center text-deep">
+      <p class="text-2xl font-extrabold">Máš celou sbírku!</p>
+      <p class="mt-1 font-semibold">Všech {{ game.countries.length }} zemí je tvých.</p>
+    </section>
 
     <p v-if="game.newlyCollected.length" class="rounded-xl bg-deep-2 px-4 py-3 text-center font-bold">
       Nově ve sbírce: {{ game.newlyCollected.map((c) => c.name).join(', ') }}
@@ -60,3 +81,22 @@ onMounted(() => {
     </footer>
   </main>
 </template>
+
+<style scoped>
+.confetti {
+  animation-name: fall;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes fall {
+  to {
+    transform: translateY(110vh) rotate(var(--spin));
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+}
+</style>

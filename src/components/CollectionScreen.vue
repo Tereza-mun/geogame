@@ -109,7 +109,7 @@ watch(selected, async (country) => {
       </div>
     </header>
 
-    <p class="text-sea">Zemi získáš do sbírky, až ji správně poznáš podle vlajky, hlavního města i mapy.</p>
+    <p class="text-sea">{{ game.collectionComplete ? 'Máš ve sbírce všechny země.' : 'Zemi získáš do sbírky, až ji správně poznáš podle vlajky, hlavního města i mapy.' }}</p>
 
     <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4">
       <li v-for="c in countries" :key="c.code">

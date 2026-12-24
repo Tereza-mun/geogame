@@ -103,7 +103,7 @@ onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode))
         <span class="mt-1 block h-2 overflow-hidden rounded-full bg-deep/20">
           <span class="block h-full origin-left rounded-full bg-deep transition-transform" :style="{ transform: `scaleX(${topicShare})` }" />
         </span>
-        <span class="mt-1 block text-sm font-semibold">Výzva: sesbírej všechny země</span>
+        <span class="mt-1 block text-sm font-semibold">{{ game.collectionComplete ? 'Sbírka je kompletní!' : 'Výzva: sesbírej všechny země' }}</span>
       </span>
       <svg viewBox="0 0 24 24" class="size-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="m9 6 6 6-6 6" />

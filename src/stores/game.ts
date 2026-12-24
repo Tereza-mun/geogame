@@ -21,6 +21,9 @@ export const useGameStore = defineStore('game', () => {
   const collection = ref<Collection>(loadCollection())
   /** Countries that became fully collected during the round that just finished. */
   const newlyCollected = ref<Country[]>([])
+  /** True only for the round that finished the whole collection. */
+  const justCompletedCollection = ref(false)
+  let collectionWasComplete = false
   /** Rounds made in advance, so their first image is ready before the player taps. */
   const prepared = new Map<string, { seed: string; questions: Question[] }>()
 
@@ -30,6 +33,7 @@ export const useGameStore = defineStore('game', () => {
   const mistakes = computed(() => (session.value ? mistakesOf(session.value, ME.id) : []))
   const collected = computed(() => collectedCount(collection.value, countries))
   const topics = computed(() => topicTotals(collection.value, countries))
+  const collectionComplete = computed(() => collected.value === countries.length)
 
   function setLength(next: RoundLength) {
     length.value = next
@@ -61,6 +65,8 @@ export const useGameStore = defineStore('game', () => {
     prepared.delete(`${mode}:${length.value}`)
     isNewBest.value = false
     newlyCollected.value = []
+    justCompletedCollection.value = false
+    collectionWasComplete = collectionComplete.value
     session.value = createSession({ ...round, mode, players: [ME] })
     preloadUpcoming()
   }
@@ -79,6 +85,7 @@ export const useGameStore = defineStore('game', () => {
     if (country && !wasCollected && isCollected(collection.value, country)) {
       newlyCollected.value = [...newlyCollected.value, country]
     }
+    if (!collectionWasComplete && collectionComplete.value) justCompletedCollection.value = true
   }
 
   function next() {
@@ -105,7 +112,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    session, best, isNewBest, length, collection, newlyCollected, collected, topics, countries,
+    session, best, isNewBest, length, collection, newlyCollected, justCompletedCollection, collected, topics, collectionComplete, countries,
     question, answer, score, mistakes,
     setLength, prepare, start, choose, next, bestFor, quit,
   }
