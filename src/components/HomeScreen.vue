@@ -8,9 +8,9 @@ defineEmits<{ start: [mode: Mode]; collection: [] }>()
 const game = useGameStore()
 
 const modes: { mode: Mode; title: string; text: string }[] = [
-  { mode: 'flag', title: 'Vlajky', text: 'Podle vlajky' },
+  { mode: 'flag', title: 'Vlajky', text: 'Najdi zemi podle vlajky' },
   { mode: 'capital', title: 'Hlavní města', text: 'Najdi hlavní město' },
-  { mode: 'map', title: 'Mapy', text: 'Podle mapy' },
+  { mode: 'map', title: 'Státy na mapě', text: 'Najdi stát podle mapy' },
   { mode: 'mix', title: 'Mix otázek', text: 'Vlajky, města i mapy' },
 ]
 
