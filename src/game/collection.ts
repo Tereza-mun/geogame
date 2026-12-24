@@ -68,3 +68,17 @@ export function topicProgress(
 ): { done: number; needed: number } {
   return { done: knownSkills(collection, country), needed: skillsFor(country).length }
 }
+
+/** Known topics across every country, out of the topics the quiz can ask. */
+export function topicTotals(
+  collection: Collection,
+  countries: { code: string; name: string; capital: string | null; map: boolean }[],
+): { done: number; needed: number } {
+  return countries.reduce(
+    (sum, country) => {
+      const progress = topicProgress(collection, country)
+      return { done: sum.done + progress.done, needed: sum.needed + progress.needed }
+    },
+    { done: 0, needed: 0 },
+  )
+}

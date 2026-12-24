@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isCollected, isKnown, recordCorrect, topicProgress } from './collection'
+import { isCollected, isKnown, recordCorrect, topicProgress, topicTotals } from './collection'
 
 describe('collection', () => {
   it('counts a topic after one correct answer', () => {
@@ -23,5 +23,16 @@ describe('collection', () => {
 
     c = recordCorrect(c, 'va', 'flag')
     expect(isCollected(c, { code: 'va', name: 'Vatikán', capital: 'Vatikán', map: false })).toBe(true)
+  })
+
+  it('counts every known topic, including countries that are not fully collected', () => {
+    const countries = [
+      { code: 'cz', name: 'Česko', capital: 'Praha', map: true },
+      { code: 'sg', name: 'Singapur', capital: 'Singapur', map: true },
+    ]
+    let c = {}
+    expect(topicTotals(c, countries)).toEqual({ done: 0, needed: 5 })
+    c = recordCorrect(c, 'cz', 'flag')
+    expect(topicTotals(c, countries)).toEqual({ done: 1, needed: 5 })
   })
 })

@@ -14,7 +14,7 @@ const modes: { mode: Mode; title: string; text: string }[] = [
   { mode: 'mix', title: 'Mix otázek', text: 'Vlajky, města i mapy' },
 ]
 
-const collectedShare = computed(() => game.collected / game.countries.length)
+const topicShare = computed(() => (game.topics.needed ? game.topics.done / game.topics.needed : 0))
 
 onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode)), 200))
 </script>
@@ -101,7 +101,7 @@ onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode))
           <span class="shrink-0 text-sm font-bold">{{ game.collected }}/{{ game.countries.length }}</span>
         </span>
         <span class="mt-1 block h-2 overflow-hidden rounded-full bg-deep/20">
-          <span class="block h-full origin-left rounded-full bg-deep transition-transform" :style="{ transform: `scaleX(${collectedShare})` }" />
+          <span class="block h-full origin-left rounded-full bg-deep transition-transform" :style="{ transform: `scaleX(${topicShare})` }" />
         </span>
         <span class="mt-1 block text-sm font-semibold">Výzva: sesbírej všechny země</span>
       </span>
