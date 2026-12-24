@@ -36,6 +36,7 @@ const totals = computed(() => {
   return props.theme === 'flag' ? game.flags : game.capitals
 })
 const complete = computed(() => totals.value.needed > 0 && totals.value.done === totals.value.needed)
+const share = computed(() => (totals.value.needed ? totals.value.done / totals.value.needed : 0))
 const selected = ref<Country | null>(null)
 const showTop = ref(false)
 let opener: HTMLElement | null = null
@@ -133,9 +134,19 @@ watch(selected, async (country) => {
       <button type="button" class="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep-2" aria-label="Zpět" @click="$emit('home')">
         <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
       </button>
-      <div>
+      <div class="min-w-0 flex-1">
         <h1 ref="heading" tabindex="-1" class="text-2xl font-extrabold">{{ THEME[theme].title }}</h1>
         <p class="text-sea">{{ totals.done }} ze {{ totals.needed }}</p>
+        <div
+          class="mt-1.5 h-2 overflow-hidden rounded-full bg-deep-2"
+          role="progressbar"
+          :aria-label="THEME[theme].title"
+          aria-valuemin="0"
+          :aria-valuemax="totals.needed"
+          :aria-valuenow="totals.done"
+        >
+          <div class="h-full origin-left rounded-full bg-sun transition-transform" :style="{ transform: `scaleX(${share})` }" />
+        </div>
       </div>
     </header>
 

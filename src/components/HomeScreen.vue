@@ -15,30 +15,24 @@ const modes: { mode: Mode; title: string; text: string }[] = [
   { mode: 'mix', title: 'Mix otázek', text: 'Vlajky, města i mapy' },
 ]
 
-const countryShare = computed(() => (game.countries.length ? game.collected / game.countries.length : 0))
-const flagShare = computed(() => (game.flags.needed ? game.flags.done / game.flags.needed : 0))
-const capitalShare = computed(() => (game.capitals.needed ? game.capitals.done / game.capitals.needed : 0))
 const collections = computed(() => [
   {
     id: 'countries' as const,
-    title: 'Země',
+    title: 'Státy',
     done: game.collected,
     needed: game.countries.length,
-    share: countryShare.value,
   },
   {
     id: 'flag' as const,
     title: 'Vlajky',
     done: game.flags.done,
     needed: game.flags.needed,
-    share: flagShare.value,
   },
   {
     id: 'capital' as const,
-    title: 'Hlavní města',
+    title: 'Města',
     done: game.capitals.done,
     needed: game.capitals.needed,
-    share: capitalShare.value,
   },
 ])
 
@@ -111,48 +105,40 @@ onMounted(() => setTimeout(() => modes.forEach(({ mode }) => game.prepare(mode))
       </li>
     </ul>
 
-    <section class="grid shrink-0 gap-2" aria-labelledby="collections-heading">
-      <h2 id="collections-heading" class="flex items-center gap-2 text-lg font-extrabold short:text-base">
+    <section class="shrink-0" aria-labelledby="collections-heading">
+      <h2 id="collections-heading" class="mb-2 text-lg font-extrabold short:mb-1.5 short:text-base">
         Tvoje sbírky
       </h2>
-      <button
-        v-for="item in collections"
-        :key="item.id"
-        type="button"
-        class="flex shrink-0 items-center gap-3 rounded-2xl bg-sun px-4 py-2.5 text-left text-deep transition active:scale-[.98] short:py-2 md:py-3"
-        :aria-label="`${item.title}, ${item.done} z ${item.needed}`"
-        @click="$emit('collection', item.id)"
-      >
-        <svg v-if="item.id === 'countries'" viewBox="0 0 48 48" class="h-10 w-10 shrink-0 short:h-8 short:w-8" fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M6 34.5 16 30l8 4.5 8-4.5 10 4.5" />
-          <path d="M6 34.5V39l10-4.5 8 4.5 8-4.5 10 4.5V39" />
-          <path fill="#e4572e" d="M24 28.5c-6.2-7.2-9-11.2-9-15.2a9 9 0 0 1 18 0c0 4-2.8 8-9 15.2z" />
-          <circle cx="24" cy="13.2" r="3.1" fill="#fffdf7" stroke="none" />
-        </svg>
-        <svg v-else-if="item.id === 'flag'" viewBox="0 0 48 48" class="h-10 w-10 shrink-0 short:h-8 short:w-8" aria-hidden="true">
-          <path fill="#fffdf7" d="M12 11c5.5-3.6 11.5.6 17.5-1.2C34 8.4 38 6.6 42 8.2v17.2c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />
-          <path fill="#e4572e" d="M12 19.6c5.5-3.2 11.5.8 17.5-.8C34 17.6 38 16 42 17.4v8c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />
-          <path fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M12 11c5.5-3.6 11.5.6 17.5-1.2C34 8.4 38 6.6 42 8.2v17.2c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2" />
-          <path fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" d="M12 7.5v33" />
-        </svg>
-        <svg v-else viewBox="0 0 48 48" class="h-10 w-10 shrink-0 short:h-8 short:w-8" fill="none" stroke="#12363f" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path fill="#e4572e" d="M24 5 45 15.5H3z" />
-          <path d="M6.5 15.5v2a2 2 0 0 0 2 2h31a2 2 0 0 0 2-2v-2M11 19.5V35M17.5 19.5V35M24 19.5V35M30.5 19.5V35M37 19.5V35M6.5 38.5V37a2 2 0 0 1 2-2h31a2 2 0 0 1 2 2v1.5" />
-          <rect x="3" y="38.5" width="42" height="5" rx="1.5" />
-        </svg>
-        <span class="min-w-0 flex-1">
-          <span class="flex items-baseline justify-between gap-2">
-            <span class="text-lg font-extrabold leading-tight short:text-base">{{ item.title }}</span>
-            <span class="shrink-0 text-sm font-bold">{{ item.done }}/{{ item.needed }}</span>
-          </span>
-          <span class="mt-1 block h-2 overflow-hidden rounded-full bg-deep/20">
-            <span class="block h-full origin-left rounded-full bg-deep transition-transform" :style="{ transform: `scaleX(${item.share})` }" />
-          </span>
-        </span>
-        <svg viewBox="0 0 24 24" class="size-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m9 6 6 6-6 6" />
-        </svg>
-      </button>
+      <div class="flex gap-2">
+        <button
+          v-for="item in collections"
+          :key="item.id"
+          type="button"
+          class="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl bg-sun px-1.5 py-2 text-center text-deep transition active:scale-[.98] short:py-1.5 md:gap-1.5 md:py-3"
+          :aria-label="`${item.title}, ${item.done} z ${item.needed}`"
+          @click="$emit('collection', item.id)"
+        >
+          <svg v-if="item.id === 'countries'" viewBox="0 0 48 48" class="h-8 w-8 shrink-0 short:h-7 short:w-7" fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 34.5 16 30l8 4.5 8-4.5 10 4.5" />
+            <path d="M6 34.5V39l10-4.5 8 4.5 8-4.5 10 4.5V39" />
+            <path fill="#e4572e" d="M24 28.5c-6.2-7.2-9-11.2-9-15.2a9 9 0 0 1 18 0c0 4-2.8 8-9 15.2z" />
+            <circle cx="24" cy="13.2" r="3.1" fill="#fffdf7" stroke="none" />
+          </svg>
+          <svg v-else-if="item.id === 'flag'" viewBox="0 0 48 48" class="h-8 w-8 shrink-0 short:h-7 short:w-7" aria-hidden="true">
+            <path fill="#fffdf7" d="M12 11c5.5-3.6 11.5.6 17.5-1.2C34 8.4 38 6.6 42 8.2v17.2c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />
+            <path fill="#e4572e" d="M12 19.6c5.5-3.2 11.5.8 17.5-.8C34 17.6 38 16 42 17.4v8c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2z" />
+            <path fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M12 11c5.5-3.6 11.5.6 17.5-1.2C34 8.4 38 6.6 42 8.2v17.2c-4-1.6-8 .2-12.5 1.6C23.5 28.8 17.5 24.6 12 28.2" />
+            <path fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" d="M12 7.5v33" />
+          </svg>
+          <svg v-else viewBox="0 0 48 48" class="h-8 w-8 shrink-0 short:h-7 short:w-7" fill="none" stroke="#12363f" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path fill="#e4572e" d="M24 5 45 15.5H3z" />
+            <path d="M6.5 15.5v2a2 2 0 0 0 2 2h31a2 2 0 0 0 2-2v-2M11 19.5V35M17.5 19.5V35M24 19.5V35M30.5 19.5V35M37 19.5V35M6.5 38.5V37a2 2 0 0 1 2-2h31a2 2 0 0 1 2 2v1.5" />
+            <rect x="3" y="38.5" width="42" height="5" rx="1.5" />
+          </svg>
+          <span class="text-sm font-extrabold leading-tight short:text-xs">{{ item.title }}</span>
+          <span class="text-xs font-bold tabular-nums">{{ item.done }}/{{ item.needed }}</span>
+        </button>
+      </div>
     </section>
   </main>
 </template>
