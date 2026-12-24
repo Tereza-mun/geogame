@@ -28,7 +28,7 @@
   {"code":"by","name":"Bělorusko","capital":"Minsk","region":"Europe","subregion":"Eastern Europe","flag":"by.svg","map":true,"currency":"rubl"},
   {"code":"bz","name":"Belize","capital":"Belmopan","region":"Americas","subregion":"Central America","flag":"bz.svg","map":true,"currency":""},
   {"code":"ca","name":"Kanada","capital":"Ottawa","region":"Americas","subregion":"North America","flag":"ca.svg","map":true,"currency":"dolar"},
-  {"code":"cd","name":"Demokratická republika Konga","capital":"Kinshasa","region":"Africa","subregion":"Middle Africa","flag":"cd.svg","map":true,"currency":""},
+  {"code":"cd","name":"Demokratická republika Kongo","capital":"Kinshasa","region":"Africa","subregion":"Middle Africa","flag":"cd.svg","map":true,"currency":""},
   {"code":"cf","name":"Středoafrická republika","capital":"Bangui","region":"Africa","subregion":"Middle Africa","flag":"cf.svg","map":true,"currency":""},
   {"code":"cg","name":"Republika Kongo","capital":"Brazzaville","region":"Africa","subregion":"Middle Africa","flag":"cg.svg","map":true,"currency":""},
   {"code":"ch","name":"Švýcarsko","capital":"Bern","region":"Europe","subregion":"Western Europe","flag":"ch.svg","map":true,"currency":"frank"},

@@ -13,7 +13,7 @@ import { currencies, currencyQuiz } from './currencies-cs.mjs'
 const root = new URL('../', import.meta.url)
 const readJson = async (path) => JSON.parse(await readFile(new URL(path, root), 'utf8'))
 
-const NAME_OVERRIDES = { SZ: 'Svazijsko (Eswatini)', CD: 'Demokratická republika Konga', CG: 'Republika Kongo', US: 'USA' }
+const NAME_OVERRIDES = { SZ: 'Svazijsko (Eswatini)', CD: 'Demokratická republika Kongo', CG: 'Republika Kongo', US: 'USA' }
 const EXTRA_COUNTRIES = ['VA', 'XK', 'PS', 'TW'] // besides the 193 UN members
 
 // Just specks in open ocean (or, for the Vatican, inside Rome): impossible to recognise on a map.
