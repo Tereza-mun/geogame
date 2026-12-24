@@ -39,11 +39,29 @@ onMounted(() => {
 
     <div class="grid gap-3" role="group" aria-label="Počet hráčů">
       <button type="button" class="rounded-2xl bg-sun px-4 py-4 text-left text-deep transition active:scale-[.98]" @click="$emit('pick', false)">
-        <span class="block text-xl font-extrabold">Jeden hráč</span>
+        <span class="flex items-center gap-2 text-xl font-extrabold">
+          <svg viewBox="0 0 24 24" class="size-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.25" />
+            <path d="M5.5 19.25c.7-3.2 3.2-5 6.5-5s5.8 1.8 6.5 5" />
+          </svg>
+          Jeden hráč
+        </span>
         <span class="mt-1 block font-semibold">Hraješ sám a odpovědi se ukládají do sbírky.</span>
       </button>
       <button type="button" class="rounded-2xl bg-sun px-4 py-4 text-left text-deep transition active:scale-[.98]" @click="$emit('pick', true)">
-        <span class="block text-xl font-extrabold">Dva hráči</span>
+        <span class="flex items-center gap-2 text-xl font-extrabold">
+          <span class="flex shrink-0 items-center" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="3.25" />
+              <path d="M5.5 19.25c.7-3.2 3.2-5 6.5-5s5.8 1.8 6.5 5" />
+            </svg>
+            <svg viewBox="0 0 24 24" class="-ml-1.5 size-6" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="3.25" />
+              <path d="M5.5 19.25c.7-3.2 3.2-5 6.5-5s5.8 1.8 6.5 5" />
+            </svg>
+          </span>
+          Dva hráči
+        </span>
         <span class="mt-1 block font-semibold">Střídáte se a každý dostane 10 otázek. Odpovědi se do sbírky nezapisují.</span>
       </button>
     </div>
