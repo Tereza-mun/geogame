@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import data from '../data/countries.json'
 import { collectedCount, continentTotals, isCollected, loadCollection, recordCorrect, saveCollection, skillTotals, type Collection } from '../game/collection'
-import { createRound } from '../game/questions'
+import { createRound, isCorrectAnswer } from '../game/questions'
 import { createSeed } from '../game/random'
 import { createSession, mistakesOf, nextQuestion, scoreOf, submitAnswer } from '../game/session'
 import type { Continent, Country, Mode, Player, Question, Session } from '../game/types'
@@ -38,6 +38,7 @@ export const useGameStore = defineStore('game', () => {
   const maps = computed(() => skillTotals(collection.value, countries, 'map'))
   const capitals = computed(() => skillTotals(collection.value, countries, 'capital'))
   const currencies = computed(() => skillTotals(collection.value, countries, 'currency'))
+  const neighbors = computed(() => skillTotals(collection.value, countries, 'neighbors'))
   const continents = computed(() => continentTotals(collection.value, countries))
   const collectionComplete = computed(() => collected.value === countries.length)
 
@@ -103,11 +104,13 @@ export const useGameStore = defineStore('game', () => {
     session.value = submitAnswer(before, ME.id, option)
     if (session.value === before || session.value.phase !== 'reveal') return
     const current = session.value.questions[session.value.current]!
-    if (current.type === 'neighbors' || option !== current.correctIndex) return
+    if (!isCorrectAnswer(current, option)) return
     const country = countries.find((c) => c.code === current.countryCode)
     const wasCollected = country ? isCollected(collection.value, country) : false
     collection.value = recordCorrect(collection.value, current.countryCode, current.type)
     saveCollection(collection.value)
+    // Neighbour answers fill only the neighbour collection. Country and continent progress stay on the other skills.
+    if (current.type === 'neighbors') return
     if (country && !wasCollected && isCollected(collection.value, country)) {
       newlyCollected.value = [...newlyCollected.value, country]
     }
@@ -139,7 +142,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    session, best, isNewBest, length, collection, newlyCollected, justCompletedCollection, collected, flags, maps, capitals, currencies, continents, collectionComplete, countries,
+    session, best, isNewBest, length, collection, newlyCollected, justCompletedCollection, collected, flags, maps, capitals, currencies, neighbors, continents, collectionComplete, countries,
     question, answer, score, mistakes,
     setLength, prepare, start, choose, next, bestFor, quit,
   }

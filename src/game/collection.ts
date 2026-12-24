@@ -1,16 +1,22 @@
 import { CONTINENTS } from './continents'
 import type { Continent, QuestionType } from './types'
 
-type Collectible = { code: string; name: string; capital: string | null; currency: string; map: boolean; region: string }
+type Collectible = { code: string; name: string; capital: string | null; currency: string; map: boolean; region: string; neighbors?: string[] }
+type ThemeCountry = { name: string; capital: string | null; currency: string; map: boolean; neighbors?: string[] }
 
 /** One correct answer is enough for a topic to count as known. */
 export const NEEDED = 1
 export const SKILLS: QuestionType[] = ['flag', 'capital', 'map', 'currency']
 
-export type CollectionTheme = 'countries' | 'flag' | 'capital' | 'currency' | 'continent'
+export type CollectionTheme = 'countries' | 'flag' | 'capital' | 'currency' | 'continent' | 'neighbors'
 
 export function isCollectionTheme(value: unknown): value is CollectionTheme {
-  return value === 'countries' || value === 'flag' || value === 'capital' || value === 'currency' || value === 'continent'
+  return value === 'countries' || value === 'flag' || value === 'capital' || value === 'currency' || value === 'continent' || value === 'neighbors'
+}
+
+/** Countries the neighbour quiz asks about. Islands and Sri Lanka stay out. */
+export function hasNeighbors(country: { neighbors?: string[] }) {
+  return (country.neighbors?.length ?? 0) > 0
 }
 
 /**
@@ -93,12 +99,10 @@ export function topicTotals(
   )
 }
 
-/** Countries that belong in a collection. Maps, capitals and currencies skip countries the quiz never asks. */
-export function countriesForTheme<T extends { name: string; capital: string | null; currency: string; map: boolean }>(
-  countries: T[],
-  theme: CollectionTheme,
-): T[] {
+/** Countries that belong in a collection. Maps, capitals, currencies and neighbours skip countries the quiz never asks. */
+export function countriesForTheme<T extends ThemeCountry>(countries: T[], theme: CollectionTheme): T[] {
   if (theme === 'continent') return countries
+  if (theme === 'neighbors') return countries.filter(hasNeighbors)
   const skill = theme === 'countries' ? 'map' : theme
   return countries.filter((country) => skillsFor(country).includes(skill))
 }
@@ -131,10 +135,10 @@ export function continentTotals(collection: Collection, countries: Collectible[]
 /** How many countries have this skill, out of the countries the quiz can ask about it. */
 export function skillTotals(
   collection: Collection,
-  countries: { code: string; name: string; capital: string | null; currency: string; map: boolean }[],
+  countries: { code: string; name: string; capital: string | null; currency: string; map: boolean; neighbors?: string[] }[],
   skill: QuestionType,
 ): { done: number; needed: number } {
-  const eligible = countries.filter((country) => skillsFor(country).includes(skill))
+  const eligible = skill === 'neighbors' ? countries.filter(hasNeighbors) : countries.filter((country) => skillsFor(country).includes(skill))
   return {
     done: eligible.filter((country) => isKnown(collection, country.code, skill)).length,
     needed: eligible.length,

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { continentProgress, continentTotals, countriesForTheme, isCollected, isKnown, recordCorrect, skillTotals, topicProgress, topicTotals } from './collection'
+import data from '../data/countries.json'
+import type { Country } from './types'
+
+const quizCountries: Country[] = data
 
 describe('collection', () => {
   it('counts a topic after one correct answer', () => {
@@ -65,6 +69,31 @@ describe('collection', () => {
     expect(skillTotals(c, countries, 'currency')).toEqual({ done: 1, needed: 3 })
   })
 
+  it('counts a neighbour country after one fully correct answer', () => {
+    const countries = [
+      { code: 'cz', name: 'Česko', capital: 'Praha', currency: 'česká koruna', map: true, neighbors: ['at', 'de', 'pl', 'sk'] },
+      { code: 'jp', name: 'Japonsko', capital: 'Tokio', currency: 'japonský jen', map: true, neighbors: [] },
+      { code: 'lk', name: 'Srí Lanka', capital: 'Šrí Džajavardanapura Kotte', currency: '', map: true, neighbors: [] },
+    ]
+    let c = {}
+    expect(skillTotals(c, countries, 'neighbors')).toEqual({ done: 0, needed: 1 })
+    c = recordCorrect(c, 'jp', 'neighbors')
+    expect(skillTotals(c, countries, 'neighbors')).toEqual({ done: 0, needed: 1 })
+    c = recordCorrect(c, 'cz', 'flag')
+    expect(skillTotals(c, countries, 'neighbors')).toEqual({ done: 0, needed: 1 })
+    c = recordCorrect(c, 'cz', 'neighbors')
+    expect(isKnown(c, 'cz', 'neighbors')).toBe(true)
+    expect(skillTotals(c, countries, 'neighbors')).toEqual({ done: 1, needed: 1 })
+  })
+
+  it('keeps neighbour answers out of continent and country progress', () => {
+    const cz = { code: 'cz', name: 'Česko', capital: 'Praha', currency: 'česká koruna', map: true, region: 'Europe', neighbors: ['at', 'de', 'pl', 'sk'] }
+    let c = recordCorrect({}, 'cz', 'neighbors')
+    expect(topicProgress(c, cz)).toEqual({ done: 0, needed: 4 })
+    expect(isCollected(c, cz)).toBe(false)
+    expect(continentProgress(c, [cz], 'Europe')).toEqual({ done: 0, needed: 4 })
+  })
+
   it('leaves out countries a theme collection never asks about', () => {
     const countries = [
       { code: 'cz', name: 'Česko', capital: 'Praha', currency: 'česká koruna', map: true },
@@ -77,6 +106,9 @@ describe('collection', () => {
     expect(countriesForTheme(countries, 'currency').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
     expect(countriesForTheme(countries, 'continent').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
     expect(countriesForTheme([...countries, { code: 'ao', name: 'Angola', capital: 'Luanda', currency: '', map: true }], 'currency').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
+    expect(countriesForTheme(quizCountries, 'neighbors')).toHaveLength(159)
+    expect(countriesForTheme(quizCountries, 'neighbors').some((country) => country.code === 'jp' || country.code === 'lk')).toBe(false)
+    expect(countriesForTheme(quizCountries, 'neighbors').some((country) => country.code === 'sg' || country.code === 'bh')).toBe(true)
   })
 
   it('collects a continent only after every question about it is known', () => {

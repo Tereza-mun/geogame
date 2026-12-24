@@ -37,6 +37,11 @@ const THEME: Record<CollectionTheme, { title: string; complete: string; hint: st
     complete: 'Máš ve sbírce všechny kontinenty.',
     hint: 'Kontinent získáš do sbírky, až poznáš jeho vlajky, státy, hlavní města a měny.',
   },
+  neighbors: {
+    title: 'Sbírka sousedů',
+    complete: 'Máš ve sbírce sousedy všech zemí.',
+    hint: 'Zemi získáš do sbírky, až jednou správně určíš její sousedy.',
+  },
 }
 
 const countries = computed(() => {
@@ -51,6 +56,7 @@ const totals = computed(() => {
   if (props.theme === 'continent' && props.continent) return continentProgress(game.collection, game.countries, props.continent)
   if (props.theme === 'flag') return game.flags
   if (props.theme === 'capital') return game.capitals
+  if (props.theme === 'neighbors') return game.neighbors
   return game.currencies
 })
 const continentGroups = computed(() =>
@@ -90,6 +96,21 @@ function knownInTheme(country: Country) {
   if (props.theme === 'continent') return isCollected(game.collection, country)
   if (props.theme === 'countries') return isKnown(game.collection, country.code, 'map')
   return isKnown(game.collection, country.code, props.theme)
+}
+
+function neighborNames(country: Country) {
+  return country.neighbors
+    .map((code) => game.countries.find((item) => item.code === code)?.name)
+    .filter((name): name is string => Boolean(name))
+    .sort((a, b) => a.localeCompare(b, 'cs'))
+}
+
+function sheetLabel(theme: CollectionTheme) {
+  if (theme === 'flag') return 'Vlajka'
+  if (theme === 'currency') return 'Měna'
+  if (theme === 'countries') return 'Mapa'
+  if (theme === 'neighbors') return 'Sousedé'
+  return 'Hlavní město'
 }
 
 function colorClip(country: Country) {
@@ -328,7 +349,7 @@ watch(selected, async (country) => {
     <Transition name="sheet">
       <div v-if="selected" class="fixed inset-0 z-50 flex items-end justify-center bg-black/55" @click.self="closeCountry">
         <section
-          class="w-full max-w-xl rounded-t-3xl bg-abyss px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+          class="max-h-[85dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-abyss px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="country-detail-title"
@@ -350,6 +371,7 @@ watch(selected, async (country) => {
               <h2 id="country-detail-title" ref="sheetHeading" tabindex="-1" class="text-2xl font-extrabold leading-tight">{{ selected.name }}</h2>
               <p v-if="theme === 'capital' && knownInTheme(selected)" class="text-sea">{{ selected.capital }}</p>
               <p v-else-if="theme === 'currency' && knownInTheme(selected)" class="text-sea">{{ selected.currency }}</p>
+              <p v-else-if="theme === 'neighbors' && knownInTheme(selected)" class="text-sea">{{ neighborNames(selected).join(', ') }}</p>
               <p v-else class="text-sea">{{ knownInTheme(selected) ? 'Poznáno' : 'Ještě neuhodnuto' }}</p>
             </div>
             <button type="button" class="-mr-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep-2" aria-label="Zavřít" @click="closeCountry">
@@ -398,7 +420,7 @@ watch(selected, async (country) => {
             class="mt-4 flex items-center justify-between gap-3 rounded-xl px-3 py-3"
             :class="knownInTheme(selected) ? 'bg-good/25' : 'bg-deep-2'"
           >
-            <span class="font-bold">{{ theme === 'flag' ? 'Vlajka' : theme === 'currency' ? 'Měna' : theme === 'countries' ? 'Mapa' : 'Hlavní město' }}</span>
+            <span class="font-bold">{{ sheetLabel(theme) }}</span>
             <svg
               v-if="knownInTheme(selected)"
               viewBox="0 0 24 24"
