@@ -143,8 +143,22 @@ onMounted(() => {
     <div v-else class="flex-1" />
 
     <footer class="sticky bottom-0 -mx-4 grid grid-cols-[auto_1fr] gap-3 bg-deep px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <button type="button" class="h-14 rounded-xl bg-deep-2 px-6 text-lg font-bold" @click="$emit('home')">Domů</button>
-      <button type="button" class="h-14 rounded-xl bg-sun text-lg font-bold text-deep transition active:scale-[.98]" @click="game.start(mode, game.session?.continent)">Hrát znovu</button>
+      <button type="button" class="flex h-14 items-center justify-center gap-2 rounded-xl bg-deep-2 px-5 text-lg font-bold" @click="$emit('home')">
+        <svg viewBox="0 0 24 24" class="size-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 11.5 12 4.5l8 7" />
+          <path d="M6.5 10.5V19.5h11V10.5" />
+        </svg>
+        Domů
+      </button>
+      <button type="button" class="flex h-14 items-center justify-center gap-2 rounded-xl bg-sun text-lg font-bold text-deep transition active:scale-[.98]" @click="game.start(mode, game.session?.continent)">
+        <svg viewBox="0 0 24 24" class="size-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4.5 12a7.5 7.5 0 0 1 12.7-5.4" />
+          <path d="M17.5 4.5v4h-4" />
+          <path d="M19.5 12a7.5 7.5 0 0 1-12.7 5.4" />
+          <path d="M6.5 19.5v-4h4" />
+        </svg>
+        Hrát znovu
+      </button>
     </footer>
   </main>
 </template>
