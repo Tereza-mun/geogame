@@ -51,7 +51,7 @@ onMounted(() => {
     </div>
 
     <p v-if="mode === 'neighbors'" class="rounded-2xl bg-abyss px-4 py-3.5 text-paper">
-      Tento kvíz je trochu jiný než ostatní. Správně může být více zemí najednou. Vždy je alespoň jedna odpověď správně. Označ všechny sousední země a potom klepni na Potvrdit.
+      Tento kvíz je trochu jiný než ostatní. Správně může být více zemí najednou. Vždy je alespoň jedna odpověď správně. Za souseda se počítá i země spojená mostem. Označ všechny sousední země a potom klepni na Potvrdit.
     </p>
   </main>
 </template>
