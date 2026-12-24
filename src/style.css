@@ -16,6 +16,8 @@
 @custom-variant short (@media (max-height: 620px));
 /* Phones turned sideways: wide, but little height. */
 @custom-variant land (@media (orientation: landscape) and (max-height: 520px));
+/* Mouse or trackpad. Touch phones and tablets use a coarse pointer instead. */
+@custom-variant mouse (@media (hover: hover) and (pointer: fine));
 
 @layer base {
   html {

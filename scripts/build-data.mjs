@@ -21,6 +21,9 @@ const NO_MAP = ['FM', 'KI', 'MH', 'MU', 'MV', 'NR', 'PW', 'SC', 'TO', 'TV', 'VA'
 
 const W = 640
 const H = 480
+// Wide maps keep the usual close view in the centre. MapZoom starts zoomed in by this factor,
+// so zooming out reveals the surrounding region. Keep this in sync with MapZoom.vue.
+const MAP_OUT = 3
 const COLORS = { sea: '#cfe6ea', land: '#f7f1e3', border: '#b9ad92', target: '#e4572e', targetBorder: '#a93616' }
 const DEG = 180 / Math.PI
 
@@ -120,10 +123,16 @@ function drawMap(id, name, worlds) {
   // Never zoom in so far that a small country loses its surroundings.
   const maxScale = H / 2 / (2.6 / DEG)
   if (projection.scale() > maxScale) projection.scale(maxScale).translate([W / 2, H / 2])
-  const viewRadius = Math.hypot(W, H) / 2 / projection.scale()
-  projection.clipAngle(Math.min(120, viewRadius * DEG * 1.6 + 2)).clipExtent([[-4, -4], [W + 4, H + 4]])
+  // Choose detail from the close view, then draw a wider canvas around that same view.
+  const closeRadius = Math.hypot(W, H) / 2 / projection.scale()
+  const mapW = W * MAP_OUT
+  const mapH = H * MAP_OUT
+  const [tx, ty] = projection.translate()
+  projection.translate([tx + (mapW - W) / 2, ty + (mapH - H) / 2])
+  const viewRadius = Math.hypot(mapW, mapH) / 2 / projection.scale()
+  projection.clipAngle(Math.min(120, viewRadius * DEG * 1.6 + 2)).clipExtent([[-4, -4], [mapW + 4, mapH + 4]])
 
-  const world = viewRadius * DEG > 9 ? worlds.coarse : worlds.fine
+  const world = closeRadius * DEG > 9 ? worlds.coarse : worlds.fine
   const target = find(world) ?? detailed
   const path = geoPath(projection)
   const others = world.features.filter((f) => f !== target).map((f) => compactPath(path(f))).join('')
@@ -137,8 +146,8 @@ function drawMap(id, name, worlds) {
     : ''
   const dot = shape ? '' : `<circle cx="${Math.round((x0 + x1) / 2)}" cy="${Math.round((y0 + y1) / 2)}" r="4" fill="${COLORS.target}"/>`
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
-    `<path fill="${COLORS.sea}" d="M0 0h${W}v${H}H0z"/>` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${mapW}" height="${mapH}" viewBox="0 0 ${mapW} ${mapH}">` +
+    `<path fill="${COLORS.sea}" d="M0 0h${mapW}v${mapH}H0z"/>` +
     `<path fill="${COLORS.land}" stroke="${COLORS.border}" stroke-width="1.5" stroke-linejoin="round" d="${others}"/>` +
     `<path fill="${COLORS.target}" stroke="${COLORS.targetBorder}" stroke-width="1.5" stroke-linejoin="round" d="${shape}"/>` +
     `${dot}${ring}</svg>`

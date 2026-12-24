@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import type { QuestionType } from '../game/types'
 import { useGameStore } from '../stores/game'
+import MapZoom from './MapZoom.vue'
 
 defineEmits<{ quit: [] }>()
 const game = useGameStore()
@@ -80,7 +81,14 @@ watch(revealed, async (now) => {
       class="flex items-center justify-center"
       :class="named ? 'shrink-0 py-1' : 'min-h-20 flex-1 sm:max-h-104'"
     >
+      <MapZoom
+        v-if="question.type === 'map'"
+        :key="question.image"
+        :src="question.image"
+        :alt="IMAGE_ALT.map"
+      />
       <img
+        v-else
         :key="question.image"
         :src="question.image"
         :alt="IMAGE_ALT[question.type]"
