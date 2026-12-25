@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import CollectionScreen from './components/CollectionScreen.vue'
 import ContinentScreen from './components/ContinentScreen.vue'
 import HomeScreen from './components/HomeScreen.vue'
@@ -8,6 +8,7 @@ import OpponentScreen from './components/OpponentScreen.vue'
 import PlayersScreen from './components/PlayersScreen.vue'
 import QuestionScreen from './components/QuestionScreen.vue'
 import ResultScreen from './components/ResultScreen.vue'
+import UpdateBanner from './components/UpdateBanner.vue'
 import WelcomeScreen from './components/WelcomeScreen.vue'
 import { isCollectionTheme, type CollectionTheme } from './game/collection'
 import { isContinent } from './game/continents'
@@ -27,6 +28,7 @@ const pending = ref<{ mode: Mode; continent?: Continent } | null>(null)
 const pickingPlayers = ref(false)
 const pickingOpponent = ref(false)
 const opponent = ref<Profile | null>(loadOpponent())
+const updateBannerAllowed = computed(() => !profile.value || (!showCollection.value && !showContinents.value && !pending.value && !game.session))
 
 const MODES: Mode[] = ['flag', 'capital', 'map', 'currency', 'neighbors', 'continent', 'mix']
 function isMode(value: unknown): value is Mode {
@@ -212,4 +214,5 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
   <HomeScreen v-else-if="!game.session" :profile="profile!" @start="start" @collection="openCollection" @continents="openContinents" />
   <ResultScreen v-else-if="game.session.phase === 'finished'" @home="leaveResults" @start="goStart" />
   <QuestionScreen v-else @quit="goHome" />
+  <UpdateBanner :allowed="updateBannerAllowed" />
 </template>

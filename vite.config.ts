@@ -8,7 +8,7 @@ export default defineConfig({
     vue(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       injectRegister: null, // registered in main.ts, after the page has loaded
       manifest: {
         name: 'Zeměkvíz',
