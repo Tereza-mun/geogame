@@ -278,10 +278,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
             </svg>
           </span>
           <span class="min-w-0 flex-1 text-left">
-            <span class="block truncate text-[13px] font-extrabold leading-tight land:text-xs md:text-sm">{{ item.title }}</span>
+            <span class="block truncate text-sm font-extrabold leading-tight land:text-[13px] md:text-base">{{ item.title }}</span>
             <span v-if="item.done !== item.needed" class="flex items-baseline gap-px tabular-nums leading-tight">
-              <span class="text-[13px] font-extrabold land:text-xs md:text-sm">{{ item.done }}</span>
-              <span class="text-[11px] font-bold land:text-[10px] md:text-xs">/{{ item.needed }}</span>
+              <span class="text-sm font-extrabold land:text-[13px] md:text-base">{{ item.done }}</span>
+              <span class="text-xs font-bold land:text-[11px] md:text-sm">/{{ item.needed }}</span>
             </span>
           </span>
           <span
