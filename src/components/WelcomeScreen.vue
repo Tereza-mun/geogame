@@ -21,7 +21,7 @@ function submit() {
 </script>
 
 <template>
-  <main class="screen relative h-dvh max-h-dvh gap-5 overflow-hidden pt-[max(4.25rem,calc(env(safe-area-inset-top)+2.5rem))] land:gap-2 land:pt-2">
+  <main class="screen relative h-dvh max-h-dvh gap-5 overflow-hidden pt-[calc(max(4.25rem,calc(env(safe-area-inset-top)+2.5rem))+6px)] land:gap-2 land:pt-[calc(0.5rem+6px)]">
     <header class="shrink-0">
       <h1 ref="heading" tabindex="-1" class="text-4xl font-extrabold tracking-tight land:text-2xl">Vítej v Zeměkvízu</h1>
       <p class="mt-3 text-lg text-sea land:mt-1 land:text-base">Zjisti, jaké máš znalosti o&nbsp;zemích světa, sbírej kolekce nebo se poměř s&nbsp;kamarády.</p>

@@ -1,25 +1,50 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import AvatarIcon from './AvatarIcon.vue'
 import CurrencyIcon from './CurrencyIcon.vue'
 import QuizIcon from './QuizIcon.vue'
 import type { CollectionTheme } from '../game/collection'
 import type { Mode } from '../game/types'
 import { winRate } from '../lib/matchStats'
-import type { Profile } from '../lib/profile'
+import { MAX_NAME, cleanName, type Profile } from '../lib/profile'
 import { useGameStore } from '../stores/game'
 
-defineProps<{ profile: Profile }>()
+const props = defineProps<{ profile: Profile }>()
 const game = useGameStore()
 const showStats = ref(false)
+const showName = ref(false)
+const draftName = ref('')
+const nameInput = useTemplateRef<HTMLInputElement>('nameInput')
 const rate = computed(() => winRate(game.matches ?? { wins: 0, played: 0, ties: 0 }))
+const canSaveName = computed(() => cleanName(draftName.value).length > 0)
 
 function closeStats() {
   showStats.value = false
 }
 
+async function openName() {
+  draftName.value = props.profile.name
+  showName.value = true
+  await nextTick()
+  nameInput.value?.focus()
+  nameInput.value?.select()
+}
+
+function closeName() {
+  showName.value = false
+}
+
+function saveName() {
+  const name = cleanName(draftName.value)
+  if (!name) return
+  emit('rename', { name, avatar: props.profile.avatar })
+  closeName()
+}
+
 function onStatsKey(event: KeyboardEvent) {
-  if (event.key === 'Escape') closeStats()
+  if (event.key !== 'Escape') return
+  if (showName.value) closeName()
+  else closeStats()
 }
 
 const themes: { mode: Mode; title: string; text: string }[] = [
@@ -31,7 +56,7 @@ const themes: { mode: Mode; title: string; text: string }[] = [
   { mode: 'neighbors', title: 'Sousední země', text: 'Urči sousední země' },
 ]
 
-const emit = defineEmits<{ start: [mode: Mode]; collection: [theme: CollectionTheme]; continents: [] }>()
+const emit = defineEmits<{ start: [mode: Mode]; collection: [theme: CollectionTheme]; continents: []; rename: [profile: Profile] }>()
 
 function openTheme(mode: Mode) {
   if (mode === 'continent') emit('continents')
@@ -87,14 +112,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
 
 <template>
   <main class="screen home gap-3 short:gap-2 land:gap-1 md:justify-center md:gap-5">
-    <header class="flex shrink-0 flex-col gap-1 land:flex-row land:items-center land:justify-between land:gap-3">
+    <header class="flex shrink-0 flex-col gap-2 land:flex-row land:items-center land:justify-between land:gap-3">
       <div class="order-1 flex min-w-0 justify-end land:order-2 land:max-w-[58%]">
         <div
           class="flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-abyss py-0.5 pl-1 md:gap-2 md:py-1 md:pl-1.5"
           :class="(game.matches?.played ?? 0) > 0 ? 'pr-1' : 'pr-2.5'"
         >
-          <AvatarIcon :avatar="profile.avatar" icon-class="size-6 shrink-0 rounded-full md:size-7" />
-          <span class="min-w-0 truncate text-sm font-extrabold md:text-base">{{ profile.name }}</span>
+          <button
+            type="button"
+            class="flex min-w-0 items-center gap-1.5 rounded-full py-0.5 pr-1 text-left md:gap-2"
+            aria-label="Změnit přezdívku"
+            @click="openName"
+          >
+            <AvatarIcon :avatar="profile.avatar" icon-class="size-6 shrink-0 rounded-full md:size-7" />
+            <span class="min-w-0 truncate text-sm font-extrabold md:text-base">{{ profile.name }}</span>
+          </button>
           <button
             v-if="(game.matches?.played ?? 0) > 0"
             type="button"
@@ -153,12 +185,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
         <h2 id="collections-heading" class="mb-2 text-lg font-extrabold short:mb-1.5 short:text-base land:mb-2 land:text-base">
           Nasbírané kolekce
         </h2>
-        <div class="grid grid-cols-3 gap-2 pt-1 pr-1.5 land:grid-cols-2">
+        <div class="grid grid-cols-2 gap-2 pt-1 pr-1.5">
         <button
           v-for="item in collections"
           :key="item.id"
           type="button"
-          class="relative flex min-h-14 min-w-0 items-center gap-1 overflow-visible rounded-2xl bg-sun px-1.5 py-2 text-deep transition active:scale-[.98] short:min-h-12 short:py-1.5 land:min-h-10 land:gap-1.5 land:py-1 land:pr-1.5 land:pl-2 md:min-h-14 md:gap-2 md:px-2.5 md:py-2"
+          class="relative flex min-h-14 min-w-0 items-center gap-2 overflow-visible rounded-2xl bg-sun px-2.5 py-2 text-deep transition active:scale-[.98] short:min-h-12 short:py-1.5 land:min-h-10 land:gap-2 land:py-1 land:px-2.5 md:min-h-14 md:gap-2.5 md:px-3 md:py-2"
           :aria-label="item.done === item.needed ? `${item.title}, ${item.done} z ${item.needed}, kompletní` : `${item.title}, ${item.done} z ${item.needed}`"
           @click="$emit('collection', item.id)"
         >
@@ -202,14 +234,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
           </span>
           <span class="min-w-0 flex-1 text-left">
             <span class="block truncate text-[13px] font-extrabold leading-tight land:text-xs md:text-sm">{{ item.title }}</span>
-            <span class="flex items-center gap-0.5 text-xs font-bold tabular-nums leading-tight land:text-[11px] md:text-xs">
-              <span>{{ item.done }}/{{ item.needed }}</span>
-              <svg viewBox="0 0 24 24" class="ml-auto size-3 shrink-0 text-deep/70 sm:hidden land:hidden" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m9 6 6 6-6 6" />
-              </svg>
+            <span class="flex items-baseline gap-px tabular-nums leading-tight">
+              <span class="text-[13px] font-extrabold land:text-xs md:text-sm">{{ item.done }}</span>
+              <span class="text-[11px] font-bold land:text-[10px] md:text-xs">/{{ item.needed }}</span>
             </span>
           </span>
-          <svg viewBox="0 0 24 24" class="hidden size-4 shrink-0 text-deep/70 sm:block land:block" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="size-4 shrink-0 text-deep/80 md:size-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m9 6 6 6-6 6" />
           </svg>
         </button>
@@ -252,6 +282,43 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
             <dd class="text-2xl font-extrabold tabular-nums">{{ rate }} %</dd>
           </div>
         </dl>
+      </section>
+    </div>
+
+    <div
+      v-if="showName"
+      class="fixed inset-0 z-40 grid place-items-end bg-abyss/70 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-8 sm:place-items-center"
+      @click.self="closeName"
+    >
+      <section class="w-full max-w-sm rounded-3xl bg-deep-2 px-4 py-4 text-paper" role="dialog" aria-modal="true" aria-labelledby="rename-title">
+        <div class="flex items-start justify-between gap-3">
+          <h2 id="rename-title" class="text-xl font-extrabold">Změnit přezdívku</h2>
+          <button type="button" class="grid size-10 shrink-0 place-items-center rounded-full hover:bg-deep" aria-label="Zavřít" @click="closeName">
+            <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        <form class="mt-4 flex flex-col gap-3" @submit.prevent="saveName">
+          <input
+            ref="nameInput"
+            v-model="draftName"
+            type="text"
+            name="name"
+            autocomplete="nickname"
+            aria-label="Přezdívka"
+            :maxlength="MAX_NAME"
+            class="h-14 rounded-2xl bg-paper px-4 text-lg font-bold text-deep outline-none"
+            placeholder="Přezdívka"
+          />
+          <button
+            type="submit"
+            class="h-14 rounded-2xl bg-sun text-lg font-extrabold text-deep transition enabled:active:scale-[.98] disabled:bg-sun/55 disabled:text-deep/70"
+            :disabled="!canSaveName"
+          >
+            Uložit
+          </button>
+        </form>
       </section>
     </div>
   </main>

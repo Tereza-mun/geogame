@@ -36,7 +36,7 @@ function reset() {
 </script>
 
 <template>
-  <main class="screen relative h-dvh max-h-dvh gap-5 overflow-hidden pb-14 land:gap-2 land:pt-2">
+  <main class="screen relative h-dvh max-h-dvh gap-5 overflow-hidden pb-14 land:gap-2 land:pt-[calc(0.5rem+6px)]">
     <header class="flex shrink-0 items-center gap-3">
       <button type="button" class="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep-2" aria-label="Zpět" @click="$emit('home')">
         <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>

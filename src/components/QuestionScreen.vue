@@ -135,7 +135,7 @@ watch(
 <template>
   <main
     v-if="question"
-    class="screen h-dvh gap-3 short:gap-2 land:h-dvh land:pt-2 land:pb-2 md:h-auto"
+    class="screen h-dvh gap-3 short:gap-2 land:h-dvh land:pt-[calc(0.5rem+6px)] land:pb-2 md:h-auto"
     :class="[
       neighbors && (duo
         ? 'land:grid land:max-w-5xl land:grid-cols-[minmax(0,1.15fr)_minmax(17rem,22rem)] land:grid-rows-[auto_auto_minmax(0,1fr)] land:gap-x-5 land:gap-y-2 land:overflow-hidden'

@@ -211,7 +211,7 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
     @pick="choosePlayers"
   />
   <ContinentScreen v-else-if="showContinents && !game.session" @home="goHome" @start="goStart" @pick="startContinent" />
-  <HomeScreen v-else-if="!game.session" :profile="profile!" @start="start" @collection="openCollection" @continents="openContinents" />
+  <HomeScreen v-else-if="!game.session" :profile="profile!" @start="start" @collection="openCollection" @continents="openContinents" @rename="saveWelcome" />
   <ResultScreen v-else-if="game.session.phase === 'finished'" @home="leaveResults" @start="goStart" />
   <QuestionScreen v-else @quit="goHome" />
   <UpdateBanner :allowed="updateBannerAllowed" />
