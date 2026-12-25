@@ -154,7 +154,7 @@ function onPop() {
   game.quit()
   showCollection.value = Boolean(history.state?.collection)
   showContinents.value = Boolean(history.state?.continents)
-  pickingPlayers.value = Boolean(history.state?.playersPick || history.state?.lengthPick || history.state?.opponentPick)
+  pickingPlayers.value = Boolean(history.state?.playersPick || history.state?.opponentPick)
   pickingOpponent.value = Boolean(history.state?.opponentPick)
   const setup = history.state?.playersPick || history.state?.lengthPick || history.state?.opponentPick
   pending.value = setup && isMode(history.state.mode)
