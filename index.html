@@ -9,9 +9,80 @@
     <meta name="theme-color" content="#12363f" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <style>html{background:#12363f}</style>
+    <style>
+      html { background: #12363f; }
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-items: center;
+        background: #12363f;
+      }
+      #boot::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('/world.svg') center / cover no-repeat;
+        opacity: 0.08;
+        pointer-events: none;
+      }
+      #boot p {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+      .boot-stage {
+        position: relative;
+        width: 10.5rem;
+        height: 10.5rem;
+      }
+      .boot-globe {
+        position: absolute;
+        inset: 1.7rem;
+        width: auto;
+        height: auto;
+      }
+      .boot-flight {
+        position: absolute;
+        inset: 0;
+        animation: boot-fly 2.6s linear infinite;
+      }
+      .boot-plane {
+        position: absolute;
+        top: -0.15rem;
+        left: 50%;
+        width: 2.6rem;
+        height: 2.6rem;
+        margin-left: -1.3rem;
+        transform: rotate(90deg);
+      }
+      @keyframes boot-fly {
+        to { transform: rotate(360deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-flight { animation: none; }
+      }
+    </style>
   </head>
   <body>
+    <div id="boot" role="status">
+      <p>Načítá se</p>
+      <div class="boot-stage" aria-hidden="true">
+        <svg class="boot-globe" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="46" fill="none" stroke="#fff" stroke-width="4" />
+          <ellipse cx="60" cy="60" rx="20" ry="46" fill="none" stroke="#fff" stroke-width="3.5" />
+          <path d="M14 60h92M23 37h74M23 83h74" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" />
+        </svg>
+        <div class="boot-flight">
+          <svg class="boot-plane" viewBox="0 0 64 64">
+            <path fill="#fff" d="M32 3c2.4 0 4.2 3.4 4.2 9.2V27l17.3 7.2v5.2L36.2 35.2v13.2l6.6 4.4v4.4L32 53.8l-10.8 3.4v-4.4l6.6-4.4V35.2L10.5 39.4v-5.2L27.8 27V12.2C27.8 6.4 29.6 3 32 3z" />
+          </svg>
+        </div>
+      </div>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
