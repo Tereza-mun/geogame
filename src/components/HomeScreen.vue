@@ -243,7 +243,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
         <h2 id="collections-heading" class="mb-2 text-lg font-extrabold short:mb-1.5 short:text-base land:mb-2 land:text-base">
           Nasbírané kolekce
         </h2>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-3 gap-2">
         <button
           v-for="item in collections"
           :key="item.id"
@@ -282,13 +282,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
               <path fill="#e4572e" stroke="none" d="M18.2 16.2c2.4-1.1 4.2.2 5.4 1.8 1.4-2.2 3.8-2.6 5.6-1.2 1.2 2.4-.2 4.2-1.8 5.2-2.2.6-4.4-.4-5.8-1.8-1.6.8-3.2.2-3.4-1.6.2-1.2.8-1.8 0-2.4z" />
             </svg>
           </span>
-          <span class="min-w-0 flex-1 text-left">
-            <span class="block truncate text-sm font-extrabold leading-tight land:text-[13px] md:text-base">{{ item.title }}</span>
-            <span v-if="item.done !== item.needed" class="flex items-baseline gap-px tabular-nums leading-tight">
-              <span class="text-sm font-extrabold land:text-[13px] md:text-base">{{ item.done }}</span>
-              <span class="text-xs font-bold land:text-[11px] md:text-sm">/{{ item.needed }}</span>
-            </span>
+          <span v-if="item.done !== item.needed" class="flex min-w-0 flex-1 items-baseline gap-px tabular-nums leading-tight">
+            <span class="text-base font-extrabold land:text-sm md:text-lg">{{ item.done }}</span>
+            <span class="text-xs font-bold land:text-[11px] md:text-sm">/{{ item.needed }}</span>
           </span>
+          <span v-else class="min-w-0 flex-1" aria-hidden="true" />
           <span
             v-if="item.done === item.needed"
             class="grid size-5 shrink-0 place-items-center rounded-full bg-deep text-[#3dbe74] land:size-4 md:size-6"
