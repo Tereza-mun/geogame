@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import AboutScreen from './components/AboutScreen.vue'
 import CollectionScreen from './components/CollectionScreen.vue'
 import ContinentScreen from './components/ContinentScreen.vue'
 import HomeScreen from './components/HomeScreen.vue'
@@ -22,13 +23,15 @@ const game = useGameStore()
 const profile = ref<Profile | null>(loadProfile())
 const showCollection = ref(false)
 const showContinents = ref(false)
+const showAbout = ref(false)
+const aboutIntro = ref(false)
 const collectionTheme = ref<CollectionTheme>('countries')
 const collectionContinent = ref<Continent | null>(null)
 const pending = ref<{ mode: Mode; continent?: Continent } | null>(null)
 const pickingPlayers = ref(false)
 const pickingOpponent = ref(false)
 const opponent = ref<Profile | null>(loadOpponent())
-const updateBannerAllowed = computed(() => !profile.value || (!showCollection.value && !showContinents.value && !pending.value && !game.session))
+const updateBannerAllowed = computed(() => (!profile.value || (!showCollection.value && !showContinents.value && !pending.value && !game.session)) && !showAbout.value)
 
 const MODES: Mode[] = ['flag', 'capital', 'map', 'currency', 'neighbors', 'continent', 'mix']
 function isMode(value: unknown): value is Mode {
@@ -37,8 +40,10 @@ function isMode(value: unknown): value is Mode {
 
 // Make the phone's back button return to the start screen instead of leaving the game.
 function saveWelcome(next: Profile) {
+  const first = !profile.value
   saveProfile(next)
   profile.value = next
+  if (first) openAbout(true)
 }
 function askPlayers(mode: Mode, continent?: Continent) {
   walkingHome = false
@@ -105,11 +110,21 @@ function openContinents() {
   history.pushState({ continents: true }, '')
   showContinents.value = true
 }
+function openAbout(intro = false) {
+  walkingHome = false
+  history.pushState({ about: true, intro }, '')
+  aboutIntro.value = intro
+  showAbout.value = true
+}
+function finishAbout() {
+  aboutIntro.value = false
+  goHome()
+}
 function startContinent(continent: Continent) {
   askPlayers('continent', continent)
 }
 function isAppScreen(state: typeof history.state) {
-  return Boolean(state?.playing || state?.collection || state?.continents || state?.lengthPick || state?.playersPick || state?.opponentPick || state?.country)
+  return Boolean(state?.playing || state?.collection || state?.continents || state?.about || state?.lengthPick || state?.playersPick || state?.opponentPick || state?.country)
 }
 function showHome() {
   game.quit()
@@ -118,6 +133,8 @@ function showHome() {
   pickingOpponent.value = false
   showCollection.value = false
   showContinents.value = false
+  showAbout.value = false
+  aboutIntro.value = false
   collectionContinent.value = null
   window.scrollTo(0, 0)
 }
@@ -156,6 +173,8 @@ function onPop() {
   game.quit()
   showCollection.value = Boolean(history.state?.collection)
   showContinents.value = Boolean(history.state?.continents)
+  showAbout.value = Boolean(history.state?.about)
+  aboutIntro.value = Boolean(history.state?.about && history.state?.intro)
   pickingPlayers.value = Boolean(history.state?.playersPick || history.state?.opponentPick)
   pickingOpponent.value = Boolean(history.state?.opponentPick)
   const setup = history.state?.playersPick || history.state?.lengthPick || history.state?.opponentPick
@@ -171,14 +190,15 @@ function onPop() {
   } else collectionContinent.value = null
 }
 onMounted(() => {
-  if (history.state?.playing || history.state?.collection || history.state?.continents || history.state?.lengthPick || history.state?.playersPick || history.state?.opponentPick) history.replaceState(null, '')
+  if (history.state?.playing || history.state?.collection || history.state?.continents || history.state?.about || history.state?.lengthPick || history.state?.playersPick || history.state?.opponentPick) history.replaceState(null, '')
   window.addEventListener('popstate', onPop)
 })
 onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
 </script>
 
 <template>
-  <WelcomeScreen v-if="!profile" @done="saveWelcome" />
+  <AboutScreen v-if="showAbout" :intro="aboutIntro" @home="goHome" @skip="finishAbout" />
+  <WelcomeScreen v-else-if="!profile" @done="saveWelcome" />
   <CollectionScreen
     v-else-if="showCollection"
     :theme="collectionTheme"
@@ -211,7 +231,7 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
     @pick="choosePlayers"
   />
   <ContinentScreen v-else-if="showContinents && !game.session" @home="goHome" @start="goStart" @pick="startContinent" />
-  <HomeScreen v-else-if="!game.session" :profile="profile!" @start="start" @collection="openCollection" @continents="openContinents" @rename="saveWelcome" />
+  <HomeScreen v-else-if="!game.session" :profile="profile!" @start="start" @collection="openCollection" @continents="openContinents" @rename="saveWelcome" @about="() => openAbout()" />
   <ResultScreen v-else-if="game.session.phase === 'finished'" @home="leaveResults" @start="goStart" />
   <QuestionScreen v-else @quit="goHome" />
   <UpdateBanner :allowed="updateBannerAllowed" />

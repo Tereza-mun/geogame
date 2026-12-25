@@ -67,6 +67,11 @@ function saveName() {
   closeName()
 }
 
+function openAbout() {
+  closeName()
+  emit('about')
+}
+
 function onStatsKey(event: KeyboardEvent) {
   if (event.key !== 'Escape') return
   if (celebrationOpen.value) closeCelebration()
@@ -83,7 +88,7 @@ const themes: { mode: Mode; title: string; text: string }[] = [
   { mode: 'neighbors', title: 'Sousední země', text: 'Urči sousední země' },
 ]
 
-const emit = defineEmits<{ start: [mode: Mode]; collection: [theme: CollectionTheme]; continents: []; rename: [profile: Profile] }>()
+const emit = defineEmits<{ start: [mode: Mode]; collection: [theme: CollectionTheme]; continents: []; rename: [profile: Profile]; about: [] }>()
 
 function openTheme(mode: Mode) {
   if (mode === 'continent') emit('continents')
@@ -429,6 +434,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
             Uložit
           </button>
         </form>
+        <button
+          type="button"
+          class="mt-4 flex w-full items-center gap-2 border-t border-paper/15 pt-3 text-left text-base font-extrabold text-sun"
+          @click="openAbout"
+        >
+          <span class="grid size-6 shrink-0 place-items-center rounded-full bg-sun text-sm font-extrabold text-deep" aria-hidden="true">?</span>
+          Jak hrát
+        </button>
       </section>
     </div>
     <div
