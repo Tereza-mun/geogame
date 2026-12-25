@@ -99,15 +99,6 @@ onMounted(() => {
   </main>
 
   <main v-else class="screen gap-6 pb-0!">
-    <div v-if="game.justCompletedCollection" class="pointer-events-none fixed inset-0 z-40 overflow-hidden" aria-hidden="true">
-      <span
-        v-for="(piece, i) in confetti"
-        :key="i"
-        class="confetti absolute top-[-1.5rem] h-3 w-2 rounded-sm"
-        :style="{ left: piece.left, background: piece.color, animationDelay: piece.delay, animationDuration: piece.duration, '--spin': piece.rotate }"
-      />
-    </div>
-
     <header class="pt-6 text-center">
       <h1 ref="heading" tabindex="-1">
         <span class="block text-7xl font-extrabold tabular-nums text-sun">{{ game.score }}<span class="text-4xl text-sea"> z {{ total }}</span></span>
@@ -119,8 +110,8 @@ onMounted(() => {
     </header>
 
     <section v-if="game.justCompletedCollection" class="rounded-2xl bg-sun px-4 py-5 text-center text-deep">
-      <p class="text-2xl font-extrabold">Máš celou sbírku!</p>
-      <p class="mt-1 font-semibold">Všech {{ game.countries.length }} zemí je tvých.</p>
+      <p class="text-2xl font-extrabold">Máš všechny kolekce!</p>
+      <p class="mt-1 font-semibold">Na domovské stránce tě čeká oslava.</p>
     </section>
 
     <p v-if="game.newlyCollected.length" class="rounded-xl bg-deep-2 px-4 py-3 text-center font-bold">

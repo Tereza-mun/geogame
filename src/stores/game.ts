@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import data from '../data/countries.json'
-import { collectedCount, continentTotals, isCollected, loadCollection, recordCorrect, saveCollection, skillTotals, type Collection } from '../game/collection'
+import { collectedCount, continentTotals, isCollected, loadCollection, neededNow, recordCorrect, saveCollection, setNeeded, skillTotals, type Collection } from '../game/collection'
 import { createRound, isCorrectAnswer } from '../game/questions'
 import { createSeed } from '../game/random'
 import { createSession, mistakesOf, nextQuestion, ownerOf, questionsFor, scoreOf, submitAnswer } from '../game/session'
@@ -12,6 +12,7 @@ import { preloadImage } from '../lib/preload'
 import { loadRecent, recentFor, recentKey, rememberRound, saveRecent } from '../lib/recentRounds'
 import { loadRoundLength, saveRoundLength, type RoundLength } from '../lib/roundLength'
 import { loadMatchStats, saveMatchStats, withMatch } from '../lib/matchStats'
+import { loadChampionCelebrated, loadLevel, loadLevelLater, neededFor, nextLevel, saveChampionCelebrated, saveLevel, saveLevelLater, type PlayerLevel } from '../lib/level'
 
 const countries: Country[] = data
 const ME = 'me'
@@ -28,9 +29,13 @@ export const useGameStore = defineStore('game', () => {
   const collection = ref<Collection>(loadCollection())
   const recent = ref(loadRecent())
   const matches = ref(loadMatchStats())
+  const level = ref<PlayerLevel>(loadLevel())
+  const championCelebrated = ref(loadChampionCelebrated())
+  const levelLater = ref<PlayerLevel | null>(loadLevelLater())
+  setNeeded(neededFor(level.value))
   /** Countries that became fully collected during the round that just finished. */
   const newlyCollected = ref<Country[]>([])
-  /** True only for the round that finished the whole collection. */
+  /** True only for the round that finished every homepage collection. */
   const justCompletedCollection = ref(false)
   let collectionWasComplete = false
   /** Rounds made in advance, so their first image is ready before the player taps. */
@@ -64,6 +69,13 @@ export const useGameStore = defineStore('game', () => {
   const neighbors = computed(() => skillTotals(collection.value, countries, 'neighbors'))
   const continents = computed(() => continentTotals(collection.value, countries))
   const collectionComplete = computed(() => collected.value === countries.length)
+  const collectionsComplete = computed(() =>
+    [flags.value, maps.value, capitals.value, currencies.value, neighbors.value, continents.value].every((item) => item.needed > 0 && item.done === item.needed),
+  )
+  const needed = computed(() => neededNow())
+  const levelUp = computed(() => collectionsComplete.value && nextLevel(level.value) !== null)
+  const levelOffer = computed(() => levelUp.value && levelLater.value !== nextLevel(level.value))
+  const championWin = computed(() => collectionsComplete.value && level.value === 3 && !championCelebrated.value)
 
   function setLength(next: RoundLength) {
     length.value = next
@@ -149,7 +161,7 @@ export const useGameStore = defineStore('game', () => {
     isNewBest.value = false
     newlyCollected.value = []
     justCompletedCollection.value = false
-    collectionWasComplete = collectionComplete.value
+    collectionWasComplete = collectionsComplete.value
     session.value = createSession({
       seed: first.seed,
       questions,
@@ -175,11 +187,36 @@ export const useGameStore = defineStore('game', () => {
     collection.value = recordCorrect(collection.value, current.countryCode, current.type)
     saveCollection(collection.value)
     // Neighbour answers fill the neighbour collection and continent progress. Country completion stays on the other skills.
-    if (current.type === 'neighbors') return
-    if (country && !wasCollected && isCollected(collection.value, country)) {
+    if (current.type !== 'neighbors' && country && !wasCollected && isCollected(collection.value, country)) {
       newlyCollected.value = [...newlyCollected.value, country]
     }
-    if (!collectionWasComplete && collectionComplete.value) justCompletedCollection.value = true
+    if (!collectionWasComplete && collectionsComplete.value) justCompletedCollection.value = true
+  }
+
+  function advanceLevel() {
+    const upcoming = nextLevel(level.value)
+    if (!upcoming || !collectionsComplete.value) return
+    level.value = upcoming
+    saveLevel(upcoming)
+    setNeeded(neededFor(upcoming))
+    collection.value = {}
+    saveCollection(collection.value)
+    justCompletedCollection.value = false
+    levelLater.value = null
+    saveLevelLater(null)
+  }
+
+  function postponeLevelUp() {
+    const upcoming = nextLevel(level.value)
+    if (!upcoming || !levelUp.value) return
+    levelLater.value = upcoming
+    saveLevelLater(upcoming)
+  }
+
+  function markChampionCelebrated() {
+    if (!championWin.value) return
+    championCelebrated.value = true
+    saveChampionCelebrated()
   }
 
   function next() {
@@ -214,8 +251,8 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    session, best, isNewBest, length, duo, players, collection, matches, newlyCollected, justCompletedCollection, collected, flags, maps, capitals, currencies, neighbors, continents, collectionComplete, countries,
+    session, best, isNewBest, length, duo, players, collection, matches, level, needed, newlyCollected, justCompletedCollection, collected, flags, maps, capitals, currencies, neighbors, continents, collectionComplete, collectionsComplete, levelUp, levelOffer, championWin, countries,
     question, answer, score, mistakes, currentPlayer, playerTurn,
-    setLength, setPlayers, prepare, start, choose, next, bestFor, quit,
+    setLength, setPlayers, prepare, start, choose, next, bestFor, quit, advanceLevel, postponeLevelUp, markChampionCelebrated,
   }
 })

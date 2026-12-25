@@ -1,11 +1,13 @@
-import { describe, expect, it } from 'vitest'
-import { continentProgress, continentTopicProgress, continentTotals, countriesForTheme, isCollected, isContinentCountryKnown, isKnown, recordCorrect, skillTotals, topicProgress, topicTotals } from './collection'
+import { afterEach, describe, expect, it } from 'vitest'
+import { continentProgress, continentTopicProgress, continentTotals, countriesForTheme, isCollected, isContinentCountryKnown, isKnown, recordCorrect, setNeeded, skillTotals, topicProgress, topicTotals } from './collection'
 import data from '../data/countries.json'
 import type { Country } from './types'
 
 const quizCountries: Country[] = data
 
 describe('collection', () => {
+  afterEach(() => setNeeded(1))
+
   it('counts a topic after one correct answer', () => {
     const cz = { code: 'cz', name: 'Česko', capital: 'Praha', currency: 'česká koruna', map: true }
     let c = {}
@@ -19,6 +21,14 @@ describe('collection', () => {
     expect(isCollected(c, cz)).toBe(false)
     c = recordCorrect(c, 'cz', 'currency')
     expect(isCollected(c, cz)).toBe(true)
+  })
+
+  it('waits for another correct answer on a higher level', () => {
+    setNeeded(2)
+    let c = recordCorrect({}, 'cz', 'flag')
+    expect(isKnown(c, 'cz', 'flag')).toBe(false)
+    c = recordCorrect(c, 'cz', 'flag')
+    expect(isKnown(c, 'cz', 'flag')).toBe(true)
   })
 
   it('skips skills the quiz never asks', () => {

@@ -4,8 +4,19 @@ import type { Continent, QuestionType } from './types'
 type Collectible = { code: string; name: string; capital: string | null; currency: string; map: boolean; region: string; neighbors?: string[] }
 type ThemeCountry = { name: string; capital: string | null; currency: string; map: boolean; neighbors?: string[] }
 
-/** One correct answer is enough for a topic to count as known. */
+/** One correct answer is enough on the first level. Higher levels ask for more. */
 export const NEEDED = 1
+
+let needed = NEEDED
+
+export function setNeeded(count: number) {
+  needed = count
+}
+
+export function neededNow() {
+  return needed
+}
+
 export const SKILLS: QuestionType[] = ['flag', 'capital', 'map', 'currency']
 
 export type CollectionTheme = 'countries' | 'flag' | 'capital' | 'currency' | 'continent' | 'neighbors'
@@ -46,9 +57,13 @@ export function recordCorrect(collection: Collection, code: string, skill: Quest
   return { ...collection, [code]: { ...country, [skill]: (country[skill] ?? 0) + 1 } }
 }
 
-/** A skill is known once it has been answered correctly NEEDED times. */
+export function skillCount(collection: Collection, code: string, skill: QuestionType) {
+  return collection[code]?.[skill] ?? 0
+}
+
+/** A skill is known once it has been answered correctly the current number of times. */
 export function isKnown(collection: Collection, code: string, skill: QuestionType): boolean {
-  return (collection[code]?.[skill] ?? 0) >= NEEDED
+  return skillCount(collection, code, skill) >= needed
 }
 
 /**

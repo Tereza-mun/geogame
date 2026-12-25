@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import AvatarIcon from './AvatarIcon.vue'
 import CurrencyIcon from './CurrencyIcon.vue'
 import QuizIcon from './QuizIcon.vue'
 import type { CollectionTheme } from '../game/collection'
 import type { Mode } from '../game/types'
+import { levelTitle, nextLevel } from '../lib/level'
 import { winRate } from '../lib/matchStats'
 import { MAX_NAME, cleanName, type Profile } from '../lib/profile'
 import { useGameStore } from '../stores/game'
@@ -13,21 +14,46 @@ const props = defineProps<{ profile: Profile }>()
 const game = useGameStore()
 const showStats = ref(false)
 const showName = ref(false)
+const celebrationOpen = ref(false)
 const draftName = ref('')
-const nameInput = useTemplateRef<HTMLInputElement>('nameInput')
 const rate = computed(() => winRate(game.matches ?? { wins: 0, played: 0, ties: 0 }))
 const canSaveName = computed(() => cleanName(draftName.value).length > 0)
+const badge = computed(() => levelTitle(game.level))
+const upcomingLevel = computed(() => nextLevel(game.level))
+const upcomingTitle = computed(() => (upcomingLevel.value ? levelTitle(upcomingLevel.value) : ''))
+const profileLabel = computed(() => (game.levelUp ? 'Otevřít profil, můžeš postoupit na další úroveň' : 'Otevřít profil'))
+const neededWord = computed(() => (upcomingLevel.value === 3 ? 'třikrát' : 'dvakrát'))
+const confetti = Array.from({ length: 56 }, (_, i) => ({
+  left: `${(i * 17) % 100}%`,
+  delay: `${(i % 14) * 0.22}s`,
+  duration: `${6.2 + (i % 6) * 0.45}s`,
+  color: ['#ffc84a', '#e4572e', '#fffdf7', '#3dbe74', '#cfe6ea'][i % 5],
+  rotate: `${(i * 37) % 360}deg`,
+}))
+
+function openCelebration() {
+  if (game.levelOffer || game.championWin) celebrationOpen.value = true
+}
+
+function closeCelebration() {
+  if (game.levelUp) game.postponeLevelUp()
+  if (game.championWin) game.markChampionCelebrated()
+  celebrationOpen.value = false
+}
+
+function takeNextLevel() {
+  game.advanceLevel()
+  celebrationOpen.value = false
+  showName.value = false
+}
 
 function closeStats() {
   showStats.value = false
 }
 
-async function openName() {
+function openName() {
   draftName.value = props.profile.name
   showName.value = true
-  await nextTick()
-  nameInput.value?.focus()
-  nameInput.value?.select()
 }
 
 function closeName() {
@@ -43,7 +69,8 @@ function saveName() {
 
 function onStatsKey(event: KeyboardEvent) {
   if (event.key !== 'Escape') return
-  if (showName.value) closeName()
+  if (celebrationOpen.value) closeCelebration()
+  else if (showName.value) closeName()
   else closeStats()
 }
 
@@ -105,6 +132,7 @@ const collections = computed(() => [
 onMounted(() => {
   window.scrollTo(0, 0)
   window.addEventListener('keydown', onStatsKey)
+  openCelebration()
   setTimeout(() => ['flag', 'capital', 'map', 'currency', 'neighbors', 'mix'].forEach((mode) => game.prepare(mode as Mode)), 200)
 })
 onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
@@ -112,6 +140,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
 
 <template>
   <main class="screen home gap-3 short:gap-2 land:gap-1 md:justify-center md:gap-5">
+    <div v-if="celebrationOpen" class="pointer-events-none fixed inset-0 z-50 overflow-hidden" aria-hidden="true">
+      <span
+        v-for="(piece, i) in confetti"
+        :key="i"
+        class="confetti absolute top-[-1.5rem] h-3 w-2 rounded-sm"
+        :style="{ left: piece.left, background: piece.color, animationDelay: piece.delay, animationDuration: piece.duration, '--spin': piece.rotate }"
+      />
+    </div>
     <header class="flex shrink-0 flex-col gap-2 land:flex-row land:items-center land:justify-between land:gap-3">
       <div class="order-1 flex min-w-0 justify-end land:order-2 land:max-w-[58%]">
         <div
@@ -120,12 +156,29 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
         >
           <button
             type="button"
-            class="flex min-w-0 items-center gap-1.5 rounded-full py-0.5 pr-1 text-left md:gap-2"
-            aria-label="Změnit přezdívku"
+            class="flex min-w-0 items-center gap-1.5 rounded-full py-0.5 pr-0.5 text-left md:gap-2"
+            :aria-label="profileLabel"
             @click="openName"
           >
             <AvatarIcon :avatar="profile.avatar" icon-class="size-6 shrink-0 rounded-full md:size-7" />
-            <span class="min-w-0 truncate text-sm font-extrabold md:text-base">{{ profile.name }}</span>
+            <span class="flex min-w-0 items-center gap-1">
+              <span class="min-w-0 truncate text-sm font-extrabold md:text-base">{{ profile.name }}</span>
+              <span
+                v-if="badge"
+                class="grid size-3.5 shrink-0 place-items-center rounded-full bg-sun text-deep md:size-4"
+                role="img"
+                :aria-label="badge"
+              >
+                <svg v-if="game.level === 2" viewBox="0 0 24 24" class="size-2 md:size-2.5" aria-hidden="true">
+                  <path fill="currentColor" d="m12 2.4 2.35 6.2 6.65.28-5.2 4.1 1.78 6.42L12 16.2l-5.58 3.2 1.78-6.42-5.2-4.1 6.65-.28z" />
+                </svg>
+                <svg v-else viewBox="0 0 24 24" class="size-2 md:size-2.5" aria-hidden="true">
+                  <path fill="currentColor" d="M4 16.5 6.2 8l3.3 4.2L12 6.2l2.5 6 3.3-4.2 2.2 8.5H4z" />
+                  <path fill="currentColor" d="M4.5 17.5h15v2.2h-15z" />
+                </svg>
+              </span>
+            </span>
+            <span v-if="game.levelUp" class="size-2 shrink-0 rounded-full bg-sun" aria-hidden="true" />
           </button>
           <button
             v-if="(game.matches?.played ?? 0) > 0"
@@ -291,30 +344,86 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
       class="fixed inset-0 z-40 grid place-items-end bg-abyss/70 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-8 sm:place-items-center"
       @click.self="closeName"
     >
-      <section class="w-full max-w-sm rounded-3xl bg-deep-2 px-4 py-4 text-paper" role="dialog" aria-modal="true" aria-labelledby="rename-title">
+      <section class="max-h-[min(36rem,calc(100dvh-3rem))] w-full max-w-sm overflow-y-auto rounded-3xl bg-deep-2 px-4 py-4 text-paper" role="dialog" aria-modal="true" aria-labelledby="rename-title">
         <div class="flex items-start justify-between gap-3">
-          <h2 id="rename-title" class="text-xl font-extrabold">Změnit přezdívku</h2>
+          <h2 id="rename-title" class="text-xl font-extrabold">Tvůj profil</h2>
           <button type="button" class="grid size-10 shrink-0 place-items-center rounded-full hover:bg-deep" aria-label="Zavřít" @click="closeName">
             <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6 6 18" />
             </svg>
           </button>
         </div>
-        <form class="mt-4 flex flex-col gap-3" @submit.prevent="saveName">
+        <p class="mt-3 text-lg font-extrabold">Úroveň: {{ game.level }} / 3</p>
+        <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+          <div>
+            <span
+              class="mx-auto grid size-12 place-items-center rounded-full bg-sun text-deep"
+              :class="game.level === 1 ? 'ring-2 ring-paper ring-offset-2 ring-offset-deep-2' : ''"
+              role="img"
+              :aria-label="game.level === 1 ? 'Odznak Základní, aktivní' : 'Odznak Základní'"
+            >
+              <svg viewBox="0 0 24 24" class="size-7" aria-hidden="true">
+                <circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="2.2" />
+                <path fill="currentColor" d="M12 5.2 13.3 10.7 12 12.2 10.7 10.7z" />
+                <path fill="currentColor" d="M12 18.8 10.7 13.3 12 11.8 13.3 13.3z" />
+                <circle cx="12" cy="12" r="1.5" />
+              </svg>
+            </span>
+            <span class="mt-2 block text-xs font-extrabold text-sun">Základní</span>
+          </div>
+          <div>
+            <span
+              class="mx-auto grid size-12 place-items-center rounded-full"
+              :class="[game.level >= 2 ? 'bg-sun text-deep' : 'bg-deep text-sea/45', game.level === 2 ? 'ring-2 ring-paper ring-offset-2 ring-offset-deep-2' : '']"
+              role="img"
+              :aria-label="game.level >= 2 ? 'Odznak Expert' : 'Odznak Expert, zatím nezískaný'"
+            >
+              <svg viewBox="0 0 24 24" class="size-7" aria-hidden="true">
+                <path fill="currentColor" d="m12 2.4 2.35 6.2 6.65.28-5.2 4.1 1.78 6.42L12 16.2l-5.58 3.2 1.78-6.42-5.2-4.1 6.65-.28z" />
+              </svg>
+            </span>
+            <span class="mt-2 block text-xs font-extrabold" :class="game.level >= 2 ? 'text-sun' : 'text-sea/45'">Expert</span>
+          </div>
+          <div>
+            <span
+              class="mx-auto grid size-12 place-items-center rounded-full"
+              :class="[game.level >= 3 ? 'bg-sun text-deep' : 'bg-deep text-sea/45', game.level === 3 ? 'ring-2 ring-paper ring-offset-2 ring-offset-deep-2' : '']"
+              role="img"
+              :aria-label="game.level >= 3 ? 'Odznak Šampion' : 'Odznak Šampion, zatím nezískaný'"
+            >
+              <svg viewBox="0 0 24 24" class="size-7" aria-hidden="true">
+                <path fill="currentColor" d="M4 16.5 6.2 8l3.3 4.2L12 6.2l2.5 6 3.3-4.2 2.2 8.5H4z" />
+                <path fill="currentColor" d="M4.5 17.5h15v2.2h-15z" />
+              </svg>
+            </span>
+            <span class="mt-2 block text-xs font-extrabold" :class="game.level >= 3 ? 'text-sun' : 'text-sea/45'">Šampion</span>
+          </div>
+        </div>
+        <div v-if="game.levelUp" class="mt-5">
+          <h3 class="text-lg font-extrabold">Můžeš postoupit na další úroveň:</h3>
+          <button
+            type="button"
+            class="mt-3 h-14 w-full rounded-2xl bg-sun text-lg font-extrabold text-deep transition active:scale-[.98]"
+            @click="takeNextLevel"
+          >
+            Jít na další úroveň
+          </button>
+        </div>
+        <h3 class="text-lg font-extrabold" :class="game.levelUp ? 'mt-8' : 'mt-5'">Změnit přezdívku</h3>
+        <form class="mt-3 flex items-center gap-2" @submit.prevent="saveName">
           <input
-            ref="nameInput"
             v-model="draftName"
             type="text"
             name="name"
             autocomplete="nickname"
             aria-label="Přezdívka"
             :maxlength="MAX_NAME"
-            class="h-14 rounded-2xl bg-paper px-4 text-lg font-bold text-deep outline-none"
+            class="h-12 min-w-0 flex-1 rounded-2xl bg-paper px-4 text-lg font-bold text-deep outline-none"
             placeholder="Přezdívka"
           />
           <button
             type="submit"
-            class="h-14 rounded-2xl bg-sun text-lg font-extrabold text-deep transition enabled:active:scale-[.98] disabled:bg-sun/55 disabled:text-deep/70"
+            class="h-12 shrink-0 rounded-2xl bg-sun px-4 text-base font-extrabold text-deep transition enabled:active:scale-[.98] disabled:bg-sun/55 disabled:text-deep/70"
             :disabled="!canSaveName"
           >
             Uložit
@@ -322,5 +431,63 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
         </form>
       </section>
     </div>
+    <div
+      v-if="celebrationOpen"
+      class="fixed inset-0 z-50 grid place-items-end bg-abyss/70 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-8 sm:place-items-center"
+      @click.self="closeCelebration"
+    >
+      <section class="w-full max-w-sm rounded-3xl bg-deep-2 px-4 py-5 text-center text-paper" role="dialog" aria-modal="true" aria-labelledby="level-title">
+        <span class="mx-auto grid size-14 place-items-center rounded-full bg-sun text-deep" aria-hidden="true">
+          <svg v-if="upcomingLevel === 2" viewBox="0 0 24 24" class="size-8">
+            <path fill="currentColor" d="m12 2.4 2.35 6.2 6.65.28-5.2 4.1 1.78 6.42L12 16.2l-5.58 3.2 1.78-6.42-5.2-4.1 6.65-.28z" />
+          </svg>
+          <svg v-else viewBox="0 0 24 24" class="size-8">
+            <path fill="currentColor" d="M4 16.5 6.2 8l3.3 4.2L12 6.2l2.5 6 3.3-4.2 2.2 8.5H4z" />
+            <path fill="currentColor" d="M4.5 17.5h15v2.2h-15z" />
+          </svg>
+        </span>
+        <h2 id="level-title" class="mt-3 text-2xl font-extrabold">Gratulujeme!</h2>
+        <p v-if="game.levelUp" class="mt-2 text-sea">
+          Krásný výsledek! Máš všechny kolekce. Získáváš úroveň {{ upcomingTitle }}, odznak a postupuješ na další úroveň. Pro úspěšné dokončení je opět potřeba posbírat všechny kolekce, jen každou odpověď bude potřeba trefit {{ neededWord }}. Hodně štěstí!
+        </p>
+        <p v-else class="mt-2 text-sea">
+          Máš všechny kolekce na úrovni Šampion. Odznak zůstane u tvého jména.
+        </p>
+        <button
+          v-if="game.levelUp"
+          type="button"
+          class="mt-4 h-14 w-full rounded-2xl bg-sun text-lg font-extrabold text-deep transition active:scale-[.98]"
+          @click="takeNextLevel"
+        >
+          Jít na další úroveň
+        </button>
+        <button
+          type="button"
+          class="mt-2 h-12 w-full rounded-2xl font-bold text-sea"
+          @click="closeCelebration"
+        >
+          {{ game.levelUp ? 'Zůstat u hotových kolekcí' : 'Zavřít' }}
+        </button>
+      </section>
+    </div>
   </main>
 </template>
+
+<style scoped>
+.confetti {
+  animation-name: fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes fall {
+  to {
+    transform: translateY(110vh) rotate(var(--spin));
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+}
+</style>

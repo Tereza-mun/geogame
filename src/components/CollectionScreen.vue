@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { continentProgress, continentSkillsFor, continentTopicProgress, countriesForTheme, isContinentCollected, isContinentCountryKnown, isKnown, type CollectionTheme } from '../game/collection'
+import { continentProgress, continentSkillsFor, continentTopicProgress, countriesForTheme, isContinentCollected, isContinentCountryKnown, isKnown, neededNow, skillCount, type CollectionTheme } from '../game/collection'
 import { CONTINENTS, continentName, countriesOn } from '../game/continents'
 import type { Continent, Country, QuestionType } from '../game/types'
 import { useGameStore } from '../stores/game'
@@ -11,38 +11,47 @@ const game = useGameStore()
 const heading = useTemplateRef('heading')
 const sheetHeading = useTemplateRef('sheetHeading')
 
-const THEME: Record<CollectionTheme, { title: string; complete: string; hint: string }> = {
-  countries: {
-    title: 'Kolekce zemí',
-    complete: 'Máš v kolekci všechny země.',
-    hint: 'Zemi získáš do kolekce, až ji správně poznáš na mapě.',
-  },
-  flag: {
-    title: 'Kolekce vlajek',
-    complete: 'Máš v kolekci všechny vlajky.',
-    hint: 'Vlajku získáš do kolekce, až ji jednou správně poznáš.',
-  },
-  capital: {
-    title: 'Kolekce hlavních měst',
-    complete: 'Máš v kolekci všechna hlavní města.',
-    hint: 'Hlavní město získáš do kolekce, až ho jednou správně poznáš.',
-  },
-  currency: {
-    title: 'Kolekce měn',
-    complete: 'Máš v kolekci všechny měny.',
-    hint: 'Měnu získáš do kolekce, až ji jednou správně poznáš.',
-  },
-  continent: {
-    title: 'Kolekce kontinentů',
-    complete: 'Máš v kolekci všechny kontinenty.',
-    hint: 'Kontinent získáš do kolekce, až poznáš jeho vlajky, státy, hlavní města, měny a sousedy.',
-  },
-  neighbors: {
-    title: 'Kolekce sousedů',
-    complete: 'Máš v kolekci sousedy všech zemí.',
-    hint: 'Zemi získáš do kolekce, až jednou správně určíš její sousedy.',
-  },
+function timesWord(count: number) {
+  if (count === 2) return 'dvakrát'
+  if (count === 3) return 'třikrát'
+  return 'jednou'
 }
+
+const THEME = computed(() => {
+  const times = timesWord(game.needed)
+  return {
+    countries: {
+      title: 'Kolekce zemí',
+      complete: 'Máš v kolekci všechny země.',
+      hint: `Zemi získáš do kolekce, až ji ${times} správně poznáš na mapě.`,
+    },
+    flag: {
+      title: 'Kolekce vlajek',
+      complete: 'Máš v kolekci všechny vlajky.',
+      hint: `Vlajku získáš do kolekce, až ji ${times} správně poznáš.`,
+    },
+    capital: {
+      title: 'Kolekce hlavních měst',
+      complete: 'Máš v kolekci všechna hlavní města.',
+      hint: `Hlavní město získáš do kolekce, až ho ${times} správně poznáš.`,
+    },
+    currency: {
+      title: 'Kolekce měn',
+      complete: 'Máš v kolekci všechny měny.',
+      hint: `Měnu získáš do kolekce, až ji ${times} správně poznáš.`,
+    },
+    continent: {
+      title: 'Kolekce kontinentů',
+      complete: 'Máš v kolekci všechny kontinenty.',
+      hint: 'Kontinent získáš do kolekce, až poznáš jeho vlajky, státy, hlavní města, měny a sousedy.',
+    },
+    neighbors: {
+      title: 'Kolekce sousedů',
+      complete: 'Máš v kolekci sousedy všech zemí.',
+      hint: `Zemi získáš do kolekce, až ${times} správně určíš její sousedy.`,
+    },
+  } satisfies Record<CollectionTheme, { title: string; complete: string; hint: string }>
+})
 
 const countries = computed(() => {
   const pool = countriesForTheme(game.countries, props.theme)
@@ -70,12 +79,12 @@ const continentGroups = computed(() =>
     }
   }),
 )
-const title = computed(() => (props.theme === 'continent' && props.continent ? continentName(props.continent) : THEME[props.theme].title))
+const title = computed(() => (props.theme === 'continent' && props.continent ? continentName(props.continent) : THEME.value[props.theme].title))
 const hint = computed(() => {
   if (props.theme === 'continent' && props.continent) {
-    return complete.value ? 'Máš v kolekci celý kontinent.' : THEME.continent.hint
+    return complete.value ? 'Máš v kolekci celý kontinent.' : THEME.value.continent.hint
   }
-  return complete.value ? THEME[props.theme].complete : THEME[props.theme].hint
+  return complete.value ? THEME.value[props.theme].complete : THEME.value[props.theme].hint
 })
 const complete = computed(() => totals.value.needed > 0 && totals.value.done === totals.value.needed)
 const share = computed(() => (totals.value.needed ? totals.value.done / totals.value.needed : 0))
@@ -118,10 +127,25 @@ function colorClip(country: Country) {
   return knownInTheme(country) ? 'inset(0)' : 'inset(0 100% 0 0)'
 }
 
+function themeSkill() {
+  if (props.theme === 'countries') return 'map' as const
+  if (props.theme === 'continent') return null
+  return props.theme
+}
+
+function partialCount(country: Country) {
+  const skill = themeSkill()
+  if (!skill || neededNow() === 1) return 0
+  return skillCount(game.collection, country.code, skill)
+}
+
 function cardLabel(country: Country) {
   if (props.theme === 'continent' && !knownInTheme(country)) {
     const progress = continentTopicProgress(game.collection, country)
     return `${country.name}, ${progress.done} ze ${progress.needed}`
+  }
+  if (!knownInTheme(country) && partialCount(country) > 0) {
+    return `${country.name}, ${partialCount(country)} ze ${neededNow()}`
   }
   return `${country.name}, ${knownInTheme(country) ? 'poznáno' : 'ještě neuhodnuto'}`
 }
@@ -323,6 +347,10 @@ watch(selected, async (country) => {
               v-else-if="theme === 'continent'"
               class="text-xs font-bold tabular-nums text-sea"
             >{{ continentTopicProgress(game.collection, c).done }}/{{ continentTopicProgress(game.collection, c).needed }}</span>
+            <span
+              v-else-if="partialCount(c) > 0"
+              class="text-xs font-bold tabular-nums text-sea"
+            >{{ partialCount(c) }}/{{ game.needed }}</span>
             <svg
               v-else
               viewBox="0 0 24 24"
