@@ -370,15 +370,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
       @click.self="closeName"
     >
       <section class="max-h-[min(36rem,calc(100dvh-3rem))] w-full max-w-sm overflow-y-auto rounded-3xl bg-deep-2 px-4 py-4 text-paper" role="dialog" aria-modal="true" aria-labelledby="rename-title">
-        <div class="flex items-start justify-between gap-3">
-          <h2 id="rename-title" class="text-xl font-extrabold">Tvůj profil</h2>
+        <div class="flex items-start justify-between gap-3 border-b border-paper/15 pb-3">
+          <h2 id="rename-title" class="text-2xl font-extrabold">Tvůj profil</h2>
           <button type="button" class="grid size-10 shrink-0 place-items-center rounded-full hover:bg-deep" aria-label="Zavřít" @click="closeName">
             <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6 6 18" />
             </svg>
           </button>
         </div>
-        <p class="mt-3 text-lg font-extrabold">Úroveň: {{ game.level }} / 3</p>
+        <p class="mt-3 text-base font-bold text-paper">Úroveň: {{ game.level }} / 3</p>
         <div class="mt-3 grid grid-cols-3 gap-2 text-center">
           <div>
             <span
@@ -425,7 +425,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
           </div>
         </div>
         <div v-if="game.levelUp" class="mt-5">
-          <h3 class="text-lg font-extrabold">Můžeš postoupit na další úroveň:</h3>
+          <h3 class="text-base font-extrabold">Můžeš postoupit na další úroveň:</h3>
           <button
             type="button"
             class="mt-3 h-14 w-full rounded-2xl bg-sun text-lg font-extrabold text-deep transition active:scale-[.98]"
@@ -434,8 +434,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
             Jít na další úroveň
           </button>
         </div>
-        <h3 class="text-lg font-extrabold" :class="game.levelUp ? 'mt-8' : 'mt-5'">Změnit přezdívku</h3>
-        <form class="mt-3 flex items-center gap-2" @submit.prevent="saveName">
+        <h3 class="text-base font-extrabold" :class="game.levelUp ? 'mt-8' : 'mt-7'">Změnit přezdívku</h3>
+        <form class="mt-1.5 flex items-center gap-2" @submit.prevent="saveName">
           <input
             v-model="draftName"
             type="text"
@@ -443,7 +443,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
             autocomplete="nickname"
             aria-label="Přezdívka"
             :maxlength="MAX_NAME"
-            class="h-12 min-w-0 flex-1 rounded-2xl bg-paper px-4 text-lg font-bold text-deep outline-none"
+            class="h-12 min-w-0 flex-1 rounded-2xl bg-paper px-4 text-base font-bold text-deep outline-none"
             placeholder="Přezdívka"
           />
           <button
@@ -454,11 +454,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
             Uložit
           </button>
         </form>
-        <h3 class="mt-8 text-lg font-extrabold">Změnit avatar</h3>
+        <h3 class="mt-7 text-base font-extrabold">Změnit avatar</h3>
         <button
           v-if="!avatarsOpen"
           type="button"
-          class="mt-3 grid w-full grid-cols-4 gap-2"
+          class="mt-1.5 grid w-full grid-cols-4 gap-2"
           aria-expanded="false"
           aria-label="Zobrazit všechny avatary"
           @click="openAvatars"
@@ -472,7 +472,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
             <AvatarIcon :avatar="item" icon-class="size-12" />
           </span>
         </button>
-        <div v-else class="mt-3">
+        <div v-else class="mt-1.5">
           <div class="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Avatar">
             <button
               v-for="item in AVATARS"
@@ -499,7 +499,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
         </div>
         <button
           type="button"
-          class="mt-4 flex w-full items-center gap-2 border-t border-paper/15 pt-3 text-left text-base font-extrabold text-sun"
+          class="mt-4 flex w-full items-center gap-2 border-t border-paper/15 pt-3 text-left text-sm font-extrabold text-sun"
           @click="openAbout"
         >
           <span class="grid size-6 shrink-0 place-items-center rounded-full bg-sun text-sm font-extrabold text-deep" aria-hidden="true">?</span>
