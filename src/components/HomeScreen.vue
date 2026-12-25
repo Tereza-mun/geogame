@@ -88,23 +88,28 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
 <template>
   <main class="screen home gap-3 short:gap-2 land:gap-1 md:justify-center md:gap-5">
     <header class="flex shrink-0 flex-col gap-1 land:flex-row land:items-center land:justify-between land:gap-3">
-      <div class="order-1 flex min-w-0 items-center justify-end gap-2 land:order-2 land:max-w-[58%]">
-        <AvatarIcon :avatar="profile.avatar" icon-class="size-7 shrink-0 md:size-8" />
-        <span class="truncate text-sm font-extrabold md:text-base">{{ profile.name }}</span>
-        <button
-          v-if="(game.matches?.played ?? 0) > 0"
-          type="button"
-          class="flex shrink-0 items-center gap-1 rounded-full bg-abyss px-1.5 py-1 text-sun"
-          :aria-label="`Výhry: ${game.matches?.wins ?? 0}. Zobrazit statistiky zápasů`"
-          @click="showStats = true"
+      <div class="order-1 flex min-w-0 justify-end land:order-2 land:max-w-[58%]">
+        <div
+          class="flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-abyss py-0.5 pl-1 md:gap-2 md:py-1 md:pl-1.5"
+          :class="(game.matches?.played ?? 0) > 0 ? 'pr-1' : 'pr-2.5'"
         >
-          <svg viewBox="0 0 64 64" class="size-5 shrink-0" aria-hidden="true">
-            <path fill="#ffc84a" d="M20 8h24v6h8a8 8 0 0 1-8 12.6A14 14 0 0 1 34 38v6h8v6H22v-6h8v-6a14 14 0 0 1-10-11.4A8 8 0 0 1 12 14h8V8z" />
-            <path fill="#e4572e" d="M24 50h16v6H24z" />
-            <path fill="none" stroke="#12363f" stroke-width="2.5" d="M20 14h-6a4 4 0 0 0 4 8M44 14h6a4 4 0 0 1-4 8" />
-          </svg>
-          <span class="pr-0.5 text-sm font-extrabold tabular-nums text-paper">{{ game.matches?.wins ?? 0 }}</span>
-        </button>
+          <AvatarIcon :avatar="profile.avatar" icon-class="size-6 shrink-0 rounded-full md:size-7" />
+          <span class="min-w-0 truncate text-sm font-extrabold md:text-base">{{ profile.name }}</span>
+          <button
+            v-if="(game.matches?.played ?? 0) > 0"
+            type="button"
+            class="flex h-7 shrink-0 items-center gap-0.5 rounded-full px-1.5 text-sun hover:bg-deep md:h-8"
+            :aria-label="`Výhry: ${game.matches?.wins ?? 0}. Zobrazit statistiky zápasů`"
+            @click="showStats = true"
+          >
+            <svg viewBox="0 0 64 64" class="size-4 shrink-0 md:size-5" aria-hidden="true">
+              <path fill="#ffc84a" d="M20 8h24v6h8a8 8 0 0 1-8 12.6A14 14 0 0 1 34 38v6h8v6H22v-6h8v-6a14 14 0 0 1-10-11.4A8 8 0 0 1 12 14h8V8z" />
+              <path fill="#e4572e" d="M24 50h16v6H24z" />
+              <path fill="none" stroke="#12363f" stroke-width="2.5" d="M20 14h-6a4 4 0 0 0 4 8M44 14h6a4 4 0 0 1-4 8" />
+            </svg>
+            <span class="text-sm font-extrabold tabular-nums text-paper">{{ game.matches?.wins ?? 0 }}</span>
+          </button>
+        </div>
       </div>
       <h1 class="order-2 text-4xl font-extrabold tracking-tight short:text-3xl land:order-1 land:text-3xl md:text-5xl">Zeměkvíz</h1>
     </header>
