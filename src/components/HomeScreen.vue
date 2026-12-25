@@ -89,7 +89,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
   <main class="screen home gap-3 short:gap-2 land:gap-1 md:justify-center md:gap-5">
     <header class="flex shrink-0 flex-col gap-1 land:flex-row land:items-center land:justify-between land:gap-3">
       <div class="order-1 flex min-w-0 items-center justify-end gap-2 land:order-2 land:max-w-[58%]">
-        <AvatarIcon :avatar="profile.avatar" icon-class="size-8 shrink-0 md:size-10" />
+        <AvatarIcon :avatar="profile.avatar" icon-class="size-7 shrink-0 md:size-8" />
         <span class="truncate text-sm font-extrabold md:text-base">{{ profile.name }}</span>
         <button
           v-if="(game.matches?.played ?? 0) > 0"
@@ -148,7 +148,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
         <h2 id="collections-heading" class="mb-2 text-lg font-extrabold short:mb-1.5 short:text-base land:mb-2 land:text-base">
           Nasbírané kolekce
         </h2>
-        <div class="grid grid-cols-3 gap-2 land:grid-cols-2">
+        <div class="grid grid-cols-3 gap-2 pt-1 pr-1.5 land:grid-cols-2">
         <button
           v-for="item in collections"
           :key="item.id"
