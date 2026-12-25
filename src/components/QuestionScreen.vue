@@ -158,6 +158,7 @@ watch(
     </header>
 
     <p v-if="duo && game.currentPlayer" class="flex shrink-0 items-center gap-2" :class="neighbors && 'land:col-span-2'">
+      <span class="hidden shrink-0 font-bold text-sea md:inline">Na řadě je:</span>
       <AvatarIcon v-if="playerAvatar" :avatar="playerAvatar" icon-class="size-8 shrink-0" />
       <span class="truncate text-lg font-extrabold">{{ game.currentPlayer.name }}</span>
     </p>
