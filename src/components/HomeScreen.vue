@@ -7,7 +7,7 @@ import type { CollectionTheme } from '../game/collection'
 import type { Mode } from '../game/types'
 import { levelTitle, nextLevel } from '../lib/level'
 import { winRate } from '../lib/matchStats'
-import { MAX_NAME, cleanName, type Profile } from '../lib/profile'
+import { AVATARS, MAX_NAME, cleanName, type AvatarId, type Profile } from '../lib/profile'
 import { useGameStore } from '../stores/game'
 
 const props = defineProps<{ profile: Profile }>()
@@ -16,8 +16,16 @@ const showStats = ref(false)
 const showName = ref(false)
 const celebrationOpen = ref(false)
 const draftName = ref('')
+const draftAvatar = ref<AvatarId>('01')
+const avatarsOpen = ref(false)
 const rate = computed(() => winRate(game.matches ?? { wins: 0, played: 0, ties: 0 }))
 const canSaveName = computed(() => cleanName(draftName.value).length > 0)
+const canSaveAvatar = computed(() => draftAvatar.value !== props.profile.avatar)
+const previewAvatars = computed(() => {
+  const start = Math.max(0, AVATARS.indexOf(props.profile.avatar))
+  return [0, 1, 2, 3].map((offset) => AVATARS[(start + offset) % AVATARS.length]!)
+})
+const avatarLabels = Object.fromEntries(AVATARS.map((id, index) => [id, `Avatar ${index + 1}`])) as Record<AvatarId, string>
 const badge = computed(() => levelTitle(game.level))
 const upcomingLevel = computed(() => nextLevel(game.level))
 const upcomingTitle = computed(() => (upcomingLevel.value ? levelTitle(upcomingLevel.value) : ''))
@@ -53,17 +61,31 @@ function closeStats() {
 
 function openName() {
   draftName.value = props.profile.name
+  draftAvatar.value = props.profile.avatar
+  avatarsOpen.value = false
   showName.value = true
 }
 
 function closeName() {
   showName.value = false
+  avatarsOpen.value = false
 }
 
 function saveName() {
   const name = cleanName(draftName.value)
   if (!name) return
   emit('rename', { name, avatar: props.profile.avatar })
+  closeName()
+}
+
+function openAvatars() {
+  draftAvatar.value = props.profile.avatar
+  avatarsOpen.value = true
+}
+
+function saveAvatar() {
+  if (!canSaveAvatar.value) return
+  emit('rename', { name: props.profile.name, avatar: draftAvatar.value })
   closeName()
 }
 
@@ -432,6 +454,49 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
             Uložit
           </button>
         </form>
+        <h3 class="mt-8 text-lg font-extrabold">Změnit avatar</h3>
+        <button
+          v-if="!avatarsOpen"
+          type="button"
+          class="mt-3 grid w-full grid-cols-4 gap-2"
+          aria-expanded="false"
+          aria-label="Zobrazit všechny avatary"
+          @click="openAvatars"
+        >
+          <span
+            v-for="item in previewAvatars"
+            :key="item"
+            class="grid place-items-center rounded-2xl p-1.5"
+            :class="item === profile.avatar ? 'bg-sun' : 'bg-abyss'"
+          >
+            <AvatarIcon :avatar="item" icon-class="size-12" />
+          </span>
+        </button>
+        <div v-else class="mt-3">
+          <div class="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Avatar">
+            <button
+              v-for="item in AVATARS"
+              :key="item"
+              type="button"
+              class="grid place-items-center rounded-2xl p-1.5 transition active:scale-[.98]"
+              :class="draftAvatar === item ? 'bg-sun' : 'bg-abyss'"
+              role="radio"
+              :aria-checked="draftAvatar === item"
+              :aria-label="avatarLabels[item]"
+              @click="draftAvatar = item"
+            >
+              <AvatarIcon :avatar="item" icon-class="size-12" />
+            </button>
+          </div>
+          <button
+            type="button"
+            class="mt-3 h-12 w-full rounded-2xl bg-sun text-base font-extrabold text-deep transition enabled:active:scale-[.98] disabled:bg-sun/55 disabled:text-deep/70"
+            :disabled="!canSaveAvatar"
+            @click="saveAvatar"
+          >
+            Uložit
+          </button>
+        </div>
         <button
           type="button"
           class="mt-4 flex w-full items-center gap-2 border-t border-paper/15 pt-3 text-left text-base font-extrabold text-sun"
