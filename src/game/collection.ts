@@ -64,6 +64,29 @@ export function skillsFor(country: { name: string; capital: string | null; curre
   return skills
 }
 
+/** Continent progress also counts the neighbour question, when that country has one. */
+export function continentSkillsFor(country: { name: string; capital: string | null; currency: string; map: boolean; neighbors?: string[] }): QuestionType[] {
+  const skills = skillsFor(country)
+  if (hasNeighbors(country)) skills.push('neighbors')
+  return skills
+}
+
+export function continentTopicProgress(
+  collection: Collection,
+  country: { code: string; name: string; capital: string | null; currency: string; map: boolean; neighbors?: string[] },
+): { done: number; needed: number } {
+  const skills = continentSkillsFor(country)
+  return { done: skills.filter((skill) => isKnown(collection, country.code, skill)).length, needed: skills.length }
+}
+
+export function isContinentCountryKnown(
+  collection: Collection,
+  country: { code: string; name: string; capital: string | null; currency: string; map: boolean; neighbors?: string[] },
+): boolean {
+  const progress = continentTopicProgress(collection, country)
+  return progress.needed > 0 && progress.done === progress.needed
+}
+
 export function knownSkills(collection: Collection, country: { code: string; name: string; capital: string | null; currency: string; map: boolean }): number {
   return skillsFor(country).filter((skill) => isKnown(collection, country.code, skill)).length
 }
@@ -107,16 +130,21 @@ export function countriesForTheme<T extends ThemeCountry>(countries: T[], theme:
   return countries.filter((country) => skillsFor(country).includes(skill))
 }
 
-/** Questions the quiz can ask about one continent: flags, maps, capitals, and the currencies it keeps. */
+/** Questions that count for one continent: flags, maps, capitals, kept currencies, and neighbour questions. */
 export function continentProgress(
   collection: Collection,
   countries: Collectible[],
   continent: Continent,
 ): { done: number; needed: number } {
-  return topicTotals(
-    collection,
-    countries.filter((country) => country.region === continent),
-  )
+  return countries
+    .filter((country) => country.region === continent)
+    .reduce(
+      (sum, country) => {
+        const progress = continentTopicProgress(collection, country)
+        return { done: sum.done + progress.done, needed: sum.needed + progress.needed }
+      },
+      { done: 0, needed: 0 },
+    )
 }
 
 /** A continent is collected once every question the quiz asks about it is known. */

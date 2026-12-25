@@ -174,7 +174,7 @@ export const useGameStore = defineStore('game', () => {
     const wasCollected = country ? isCollected(collection.value, country) : false
     collection.value = recordCorrect(collection.value, current.countryCode, current.type)
     saveCollection(collection.value)
-    // Neighbour answers fill only the neighbour collection. Country and continent progress stay on the other skills.
+    // Neighbour answers fill the neighbour collection and continent progress. Country completion stays on the other skills.
     if (current.type === 'neighbors') return
     if (country && !wasCollected && isCollected(collection.value, country)) {
       newlyCollected.value = [...newlyCollected.value, country]

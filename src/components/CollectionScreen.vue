@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { continentProgress, countriesForTheme, isCollected, isContinentCollected, isKnown, skillsFor, topicProgress, type CollectionTheme } from '../game/collection'
+import { continentProgress, continentSkillsFor, continentTopicProgress, countriesForTheme, isContinentCollected, isContinentCountryKnown, isKnown, type CollectionTheme } from '../game/collection'
 import { CONTINENTS, continentName, countriesOn } from '../game/continents'
 import type { Continent, Country, QuestionType } from '../game/types'
 import { useGameStore } from '../stores/game'
@@ -13,34 +13,34 @@ const sheetHeading = useTemplateRef('sheetHeading')
 
 const THEME: Record<CollectionTheme, { title: string; complete: string; hint: string }> = {
   countries: {
-    title: 'Sbírka zemí',
-    complete: 'Máš ve sbírce všechny země.',
-    hint: 'Zemi získáš do sbírky, až ji správně poznáš na mapě.',
+    title: 'Kolekce zemí',
+    complete: 'Máš v kolekci všechny země.',
+    hint: 'Zemi získáš do kolekce, až ji správně poznáš na mapě.',
   },
   flag: {
-    title: 'Sbírka vlajek',
-    complete: 'Máš ve sbírce všechny vlajky.',
-    hint: 'Vlajku získáš do sbírky, až ji jednou správně poznáš.',
+    title: 'Kolekce vlajek',
+    complete: 'Máš v kolekci všechny vlajky.',
+    hint: 'Vlajku získáš do kolekce, až ji jednou správně poznáš.',
   },
   capital: {
-    title: 'Sbírka hlavních měst',
-    complete: 'Máš ve sbírce všechna hlavní města.',
-    hint: 'Hlavní město získáš do sbírky, až ho jednou správně poznáš.',
+    title: 'Kolekce hlavních měst',
+    complete: 'Máš v kolekci všechna hlavní města.',
+    hint: 'Hlavní město získáš do kolekce, až ho jednou správně poznáš.',
   },
   currency: {
-    title: 'Sbírka měn',
-    complete: 'Máš ve sbírce všechny měny.',
-    hint: 'Měnu získáš do sbírky, až ji jednou správně poznáš.',
+    title: 'Kolekce měn',
+    complete: 'Máš v kolekci všechny měny.',
+    hint: 'Měnu získáš do kolekce, až ji jednou správně poznáš.',
   },
   continent: {
-    title: 'Sbírka kontinentů',
-    complete: 'Máš ve sbírce všechny kontinenty.',
-    hint: 'Kontinent získáš do sbírky, až poznáš jeho vlajky, státy, hlavní města a měny.',
+    title: 'Kolekce kontinentů',
+    complete: 'Máš v kolekci všechny kontinenty.',
+    hint: 'Kontinent získáš do kolekce, až poznáš jeho vlajky, státy, hlavní města, měny a sousedy.',
   },
   neighbors: {
-    title: 'Sbírka sousedů',
-    complete: 'Máš ve sbírce sousedy všech zemí.',
-    hint: 'Zemi získáš do sbírky, až jednou správně určíš její sousedy.',
+    title: 'Kolekce sousedů',
+    complete: 'Máš v kolekci sousedy všech zemí.',
+    hint: 'Zemi získáš do kolekce, až jednou správně určíš její sousedy.',
   },
 }
 
@@ -73,7 +73,7 @@ const continentGroups = computed(() =>
 const title = computed(() => (props.theme === 'continent' && props.continent ? continentName(props.continent) : THEME[props.theme].title))
 const hint = computed(() => {
   if (props.theme === 'continent' && props.continent) {
-    return complete.value ? 'Máš ve sbírce celý kontinent.' : THEME.continent.hint
+    return complete.value ? 'Máš v kolekci celý kontinent.' : THEME.continent.hint
   }
   return complete.value ? THEME[props.theme].complete : THEME[props.theme].hint
 })
@@ -85,15 +85,16 @@ let opener: HTMLElement | null = null
 
 const TOP_AFTER = 280
 
-const SKILL_LABEL: Record<Exclude<QuestionType, 'neighbors'>, string> = {
+const SKILL_LABEL: Record<QuestionType, string> = {
   flag: 'Vlajka',
   capital: 'Hlavní město',
   map: 'Mapa',
   currency: 'Měna',
+  neighbors: 'Sousedé',
 }
 
 function knownInTheme(country: Country) {
-  if (props.theme === 'continent') return isCollected(game.collection, country)
+  if (props.theme === 'continent') return isContinentCountryKnown(game.collection, country)
   if (props.theme === 'countries') return isKnown(game.collection, country.code, 'map')
   return isKnown(game.collection, country.code, props.theme)
 }
@@ -119,16 +120,16 @@ function colorClip(country: Country) {
 
 function cardLabel(country: Country) {
   if (props.theme === 'continent' && !knownInTheme(country)) {
-    const progress = topicProgress(game.collection, country)
+    const progress = continentTopicProgress(game.collection, country)
     return `${country.name}, ${progress.done} ze ${progress.needed}`
   }
   return `${country.name}, ${knownInTheme(country) ? 'poznáno' : 'ještě neuhodnuto'}`
 }
 
 function skillsOf(country: Country) {
-  return skillsFor(country).map((skill) => ({
+  return continentSkillsFor(country).map((skill) => ({
     skill,
-    label: skill === 'neighbors' ? '' : SKILL_LABEL[skill],
+    label: SKILL_LABEL[skill],
     known: isKnown(game.collection, country.code, skill),
   }))
 }
@@ -247,7 +248,7 @@ watch(selected, async (country) => {
                 stroke-linecap="round"
                 stroke-linejoin="round"
                 role="img"
-                aria-label="Kontinent je ve sbírce"
+                aria-label="Kontinent je v kolekci"
               >
                 <path d="m5 13 5 5L20 7" />
               </svg>
@@ -307,7 +308,7 @@ watch(selected, async (country) => {
             <span
               v-else-if="theme === 'continent'"
               class="text-xs font-bold tabular-nums text-sea"
-            >{{ topicProgress(game.collection, c).done }}/{{ topicProgress(game.collection, c).needed }}</span>
+            >{{ continentTopicProgress(game.collection, c).done }}/{{ continentTopicProgress(game.collection, c).needed }}</span>
             <svg
               v-else
               viewBox="0 0 24 24"

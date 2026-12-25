@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { continentProgress, continentTotals, countriesForTheme, isCollected, isKnown, recordCorrect, skillTotals, topicProgress, topicTotals } from './collection'
+import { continentProgress, continentTopicProgress, continentTotals, countriesForTheme, isCollected, isContinentCountryKnown, isKnown, recordCorrect, skillTotals, topicProgress, topicTotals } from './collection'
 import data from '../data/countries.json'
 import type { Country } from './types'
 
@@ -86,12 +86,20 @@ describe('collection', () => {
     expect(skillTotals(c, countries, 'neighbors')).toEqual({ done: 1, needed: 1 })
   })
 
-  it('keeps neighbour answers out of continent and country progress', () => {
+  it('counts neighbour answers in continent progress, but not in country progress', () => {
     const cz = { code: 'cz', name: 'Česko', capital: 'Praha', currency: 'česká koruna', map: true, region: 'Europe', neighbors: ['at', 'de', 'pl', 'sk'] }
+    const jp = { code: 'jp', name: 'Japonsko', capital: 'Tokio', currency: 'japonský jen', map: true, region: 'Asia', neighbors: [] }
     let c = recordCorrect({}, 'cz', 'neighbors')
     expect(topicProgress(c, cz)).toEqual({ done: 0, needed: 4 })
     expect(isCollected(c, cz)).toBe(false)
-    expect(continentProgress(c, [cz], 'Europe')).toEqual({ done: 0, needed: 4 })
+    expect(continentTopicProgress(c, cz)).toEqual({ done: 1, needed: 5 })
+    expect(continentProgress(c, [cz], 'Europe')).toEqual({ done: 1, needed: 5 })
+    expect(isContinentCountryKnown(c, cz)).toBe(false)
+    expect(continentProgress(c, [jp], 'Asia')).toEqual({ done: 0, needed: 4 })
+    for (const skill of ['flag', 'capital', 'map', 'currency'] as const) c = recordCorrect(c, 'cz', skill)
+    expect(isCollected(c, cz)).toBe(true)
+    expect(isContinentCountryKnown(c, cz)).toBe(true)
+    expect(continentProgress(c, [cz], 'Europe')).toEqual({ done: 5, needed: 5 })
   })
 
   it('leaves out countries a theme collection never asks about', () => {
