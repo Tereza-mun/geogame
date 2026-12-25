@@ -10,7 +10,6 @@ import type { Profile } from '../lib/profile'
 import { useGameStore } from '../stores/game'
 
 defineProps<{ profile: Profile }>()
-defineEmits<{ start: [mode: Mode]; collection: [theme: CollectionTheme]; continents: [] }>()
 const game = useGameStore()
 const showStats = ref(false)
 const rate = computed(() => winRate(game.matches ?? { wins: 0, played: 0, ties: 0 }))
@@ -26,9 +25,18 @@ function onStatsKey(event: KeyboardEvent) {
 const themes: { mode: Mode; title: string; text: string }[] = [
   { mode: 'flag', title: 'Vlajky', text: 'Najdi zemi podle vlajky' },
   { mode: 'capital', title: 'Hlavní města', text: 'Najdi hlavní město' },
-  { mode: 'map', title: 'Státy na mapě', text: 'Najdi stát podle mapy' },
+  { mode: 'map', title: 'Státy', text: 'Najdi stát podle mapy' },
   { mode: 'currency', title: 'Měny', text: 'Najdi měnu země' },
+  { mode: 'continent', title: 'Podle kontinentu', text: 'Vyber kontinent' },
+  { mode: 'neighbors', title: 'Sousední země', text: 'Urči sousední země' },
 ]
+
+const emit = defineEmits<{ start: [mode: Mode]; collection: [theme: CollectionTheme]; continents: [] }>()
+
+function openTheme(mode: Mode) {
+  if (mode === 'continent') emit('continents')
+  else emit('start', mode)
+}
 
 const collections = computed(() => [
   {
@@ -79,9 +87,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
 
 <template>
   <main class="screen home gap-3 short:gap-2 land:gap-1 md:justify-center md:gap-5">
-    <header class="flex shrink-0 items-center justify-between gap-3">
-      <h1 class="text-4xl font-extrabold tracking-tight short:text-3xl land:text-3xl md:text-5xl">Zeměkvíz</h1>
-      <div class="flex min-w-0 max-w-[58%] items-center gap-2">
+    <header class="flex shrink-0 flex-col gap-1 land:flex-row land:items-center land:justify-between land:gap-3">
+      <div class="order-1 flex min-w-0 items-center justify-end gap-2 land:order-2 land:max-w-[58%]">
         <AvatarIcon :avatar="profile.avatar" icon-class="size-8 shrink-0 md:size-10" />
         <span class="truncate text-sm font-extrabold md:text-base">{{ profile.name }}</span>
         <button
@@ -99,17 +106,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
           <span class="pr-0.5 text-sm font-extrabold tabular-nums text-paper">{{ game.matches?.wins ?? 0 }}</span>
         </button>
       </div>
+      <h1 class="order-2 text-4xl font-extrabold tracking-tight short:text-3xl land:order-1 land:text-3xl md:text-5xl">Zeměkvíz</h1>
     </header>
 
-    <div class="flex min-h-0 flex-col gap-4 overflow-y-auto land:grid land:min-h-0 land:flex-1 land:grid-cols-[minmax(0,1.35fr)_minmax(16rem,0.9fr)] land:gap-3 land:overflow-hidden md:overflow-visible short:gap-3">
-      <section class="flex min-h-0 flex-col gap-2 land:min-h-0 land:flex-1" aria-labelledby="themes-heading">
+    <div class="flex min-h-0 flex-col gap-4 overflow-y-auto land:grid land:min-h-0 land:flex-1 land:grid-cols-[minmax(0,1.25fr)_minmax(18rem,0.9fr)] land:items-stretch land:gap-3 land:overflow-hidden md:overflow-visible short:gap-3">
+      <section class="flex min-h-0 flex-col gap-2 land:min-h-0" aria-labelledby="themes-heading">
         <h2 id="themes-heading" class="shrink-0 text-lg font-extrabold short:text-base land:text-base">Témata</h2>
-        <ul class="grid grid-cols-2 gap-2 short:gap-1.5 land:min-h-0 land:flex-1 land:grid-rows-2">
+        <ul class="grid grid-cols-2 gap-2 short:gap-1.5 land:min-h-0 land:flex-1 land:grid-rows-3">
           <li v-for="theme in themes" :key="theme.mode" class="min-h-0 min-w-0">
             <button
               type="button"
               class="flex h-14 w-full min-w-0 items-stretch overflow-hidden rounded-2xl bg-abyss text-left transition active:scale-[.98] hover:bg-[#071a20] short:h-12 land:h-full md:h-auto md:min-h-16"
-              @click="$emit('start', theme.mode)"
+              @click="openTheme(theme.mode)"
             >
               <span class="grid w-14 shrink-0 place-items-center bg-sea text-deep short:w-12 land:w-12">
                 <QuizIcon :mode="theme.mode" icon-class="h-9 w-8 short:h-8 short:w-7 land:h-8 land:w-7" />
@@ -121,63 +129,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
             </button>
           </li>
         </ul>
-      </section>
-
-      <div class="grid shrink-0 gap-2 land:flex land:flex-col land:pt-7">
         <button
           type="button"
-          class="flex min-h-14 w-full items-stretch overflow-hidden rounded-2xl bg-abyss text-left transition active:scale-[.98] hover:bg-[#071a20] short:min-h-12 land:min-h-0 land:flex-1"
-          @click="$emit('continents')"
+          class="flex h-14 w-full shrink-0 items-stretch overflow-hidden rounded-2xl bg-abyss text-left transition active:scale-[.98] hover:bg-[#071a20] short:h-12 land:h-12 md:h-auto md:min-h-16"
+          @click="openTheme('mix')"
         >
-          <span class="grid w-14 shrink-0 place-items-center bg-sea text-deep short:w-12">
-            <QuizIcon mode="continent" icon-class="h-9 w-8 short:h-8 short:w-7" />
+          <span class="grid w-14 shrink-0 place-items-center bg-sea text-deep short:w-12 land:w-12">
+            <QuizIcon mode="mix" icon-class="h-8 w-8 short:h-7 short:w-7 land:h-8 land:w-7" />
           </span>
-          <span class="flex min-w-0 flex-1 flex-col justify-center px-3 py-2">
-            <span class="text-base font-bold leading-tight md:text-lg">Podle kontinentu</span>
-            <span class="hidden truncate text-sm text-sea md:block">Vyber kontinent</span>
-          </span>
-          <span class="grid w-8 shrink-0 place-items-center pr-1 text-sea" aria-hidden="true">
-            <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m9 6 6 6-6 6" />
-            </svg>
-          </span>
-        </button>
-
-        <button
-          type="button"
-          class="flex min-h-14 w-full items-stretch overflow-hidden rounded-2xl bg-abyss text-left transition active:scale-[.98] hover:bg-[#071a20] short:min-h-12 land:min-h-0 land:flex-1"
-          @click="$emit('start', 'neighbors')"
-        >
-          <span class="grid w-14 shrink-0 place-items-center bg-sea text-deep short:w-12">
-            <QuizIcon mode="neighbors" icon-class="h-9 w-8 short:h-8 short:w-7" />
-          </span>
-          <span class="flex min-w-0 flex-1 flex-col justify-center px-3 py-2">
-            <span class="text-base font-bold leading-tight md:text-lg">Sousední země</span>
-            <span class="hidden truncate text-sm text-sea md:block">Urči sousední země</span>
-          </span>
-        </button>
-
-        <button
-          type="button"
-          class="flex min-h-14 w-full items-stretch overflow-hidden rounded-2xl bg-abyss text-left transition active:scale-[.98] hover:bg-[#071a20] short:min-h-12 land:min-h-0 land:flex-1"
-          @click="$emit('start', 'mix')"
-        >
-          <span class="grid w-14 shrink-0 place-items-center bg-sea text-deep short:w-12">
-            <QuizIcon mode="mix" icon-class="h-8 w-8 short:h-7 short:w-7" />
-          </span>
-          <span class="flex min-w-0 flex-1 flex-col justify-center px-3 py-2">
-            <span class="text-base font-bold leading-tight md:text-lg">Mix otázek</span>
+          <span class="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-2.5 py-2">
+            <span class="text-base font-bold leading-tight short:text-sm land:text-sm md:text-lg">Mix otázek</span>
             <span class="hidden truncate text-sm text-sea md:block">Vlajky, města, mapy i měny</span>
           </span>
         </button>
-      </div>
-    </div>
+      </section>
 
-    <section class="mt-4 shrink-0 short:mt-2 land:mt-0 md:mt-2" aria-labelledby="collections-heading">
-      <h2 id="collections-heading" class="mb-2 text-lg font-extrabold short:mb-1.5 short:text-base land:mb-0 land:text-base">
-        Nasbírané kolekce
-      </h2>
-      <div class="grid grid-cols-3 gap-2">
+      <section class="mt-4 shrink-0 short:mt-2 land:mt-0 land:flex land:min-h-0 land:flex-col md:mt-2" aria-labelledby="collections-heading">
+        <h2 id="collections-heading" class="mb-2 text-lg font-extrabold short:mb-1.5 short:text-base land:mb-2 land:text-base">
+          Nasbírané kolekce
+        </h2>
+        <div class="grid grid-cols-3 gap-2 land:grid-cols-2">
         <button
           v-for="item in collections"
           :key="item.id"
@@ -237,8 +208,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
             <path d="m9 6 6 6-6 6" />
           </svg>
         </button>
-      </div>
-    </section>
+        </div>
+      </section>
+    </div>
 
     <div
       v-if="showStats"
