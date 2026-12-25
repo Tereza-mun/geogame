@@ -241,7 +241,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
 
       <section class="mt-4 shrink-0 short:mt-2 land:mt-0 land:flex land:min-h-0 land:flex-col md:mt-2" aria-labelledby="collections-heading">
         <h2 id="collections-heading" class="mb-2 text-lg font-extrabold short:mb-1.5 short:text-base land:mb-2 land:text-base">
-          Nasbírané kolekce
+          Tvé kolekce
         </h2>
         <div class="grid grid-cols-3 gap-2">
         <button
