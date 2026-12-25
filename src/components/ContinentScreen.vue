@@ -27,7 +27,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="screen gap-4 pb-16 land:gap-2 land:pt-[calc(0.5rem+6px)]">
+  <main class="screen gap-4 pb-16 land:gap-2 land:pt-[calc(0.5rem+16px)]">
     <header class="flex items-center gap-3">
       <button type="button" class="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep-2" aria-label="Zpět" @click="$emit('home')">
         <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>

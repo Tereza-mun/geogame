@@ -210,18 +210,32 @@ watch(selected, async (country) => {
         <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
       </button>
       <div class="min-w-0 flex-1">
-        <h1 ref="heading" tabindex="-1" class="text-2xl font-extrabold">{{ title }}</h1>
-        <p class="text-sea">{{ totals.done }} ze {{ totals.needed }}</p>
-        <div
-          class="mt-1.5 h-2 overflow-hidden rounded-full bg-deep-2"
-          role="progressbar"
-          :aria-label="title"
-          aria-valuemin="0"
-          :aria-valuemax="totals.needed"
-          :aria-valuenow="totals.done"
-        >
-          <div class="h-full origin-left rounded-full bg-sun transition-transform" :style="{ transform: `scaleX(${share})` }" />
-        </div>
+        <h1 ref="heading" tabindex="-1" class="flex items-center gap-2 text-2xl font-extrabold">
+          <span class="min-w-0">{{ title }}</span>
+          <span
+            v-if="complete"
+            class="grid size-6 shrink-0 place-items-center rounded-full bg-[#3dbe74] text-deep"
+            role="img"
+            aria-label="Kompletní"
+          >
+            <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m5 13 5 5L20 7" />
+            </svg>
+          </span>
+        </h1>
+        <template v-if="!complete">
+          <p class="text-sea">{{ totals.done }} ze {{ totals.needed }}</p>
+          <div
+            class="mt-1.5 h-2 overflow-hidden rounded-full bg-deep-2"
+            role="progressbar"
+            :aria-label="title"
+            aria-valuemin="0"
+            :aria-valuemax="totals.needed"
+            :aria-valuenow="totals.done"
+          >
+            <div class="h-full origin-left rounded-full bg-sun transition-transform" :style="{ transform: `scaleX(${share})` }" />
+          </div>
+        </template>
       </div>
     </header>
 

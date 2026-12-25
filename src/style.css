@@ -61,14 +61,14 @@
 
   /* Phones: the status-bar blur sits a little below the safe area. */
   @media (max-width: 47.99rem), (orientation: landscape) and (max-height: 520px) {
-    padding-top: calc(max(1rem, env(safe-area-inset-top)) + 6px);
+    padding-top: calc(max(1rem, env(safe-area-inset-top)) + 16px);
   }
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
   .home {
     max-width: 64rem;
-    padding: calc(max(0.5rem, env(safe-area-inset-top)) + 6px) max(0.75rem, env(safe-area-inset-right)) max(0.5rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+    padding: calc(max(0.5rem, env(safe-area-inset-top)) + 16px) max(0.75rem, env(safe-area-inset-right)) max(0.5rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
   }
 }
 

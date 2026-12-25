@@ -185,24 +185,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
         <h2 id="collections-heading" class="mb-2 text-lg font-extrabold short:mb-1.5 short:text-base land:mb-2 land:text-base">
           Nasbírané kolekce
         </h2>
-        <div class="grid grid-cols-2 gap-2 pt-1 pr-1.5">
+        <div class="grid grid-cols-2 gap-2">
         <button
           v-for="item in collections"
           :key="item.id"
           type="button"
-          class="relative flex min-h-14 min-w-0 items-center gap-2 overflow-visible rounded-2xl bg-sun px-2.5 py-2 text-deep transition active:scale-[.98] short:min-h-12 short:py-1.5 land:min-h-10 land:gap-2 land:py-1 land:px-2.5 md:min-h-14 md:gap-2.5 md:px-3 md:py-2"
+          class="flex min-h-14 min-w-0 items-center gap-2 rounded-2xl px-2.5 py-2 text-deep transition active:scale-[.98] short:min-h-12 short:py-1.5 land:min-h-10 land:gap-1.5 land:py-1 land:px-2 md:min-h-14 md:gap-2.5 md:px-3 md:py-2"
+          :class="item.done === item.needed ? 'bg-[#3dbe74]' : 'bg-sun'"
           :aria-label="item.done === item.needed ? `${item.title}, ${item.done} z ${item.needed}, kompletní` : `${item.title}, ${item.done} z ${item.needed}`"
           @click="$emit('collection', item.id)"
         >
-          <span
-            v-if="item.done === item.needed"
-            class="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-[#3dbe74] text-white md:size-5"
-            aria-hidden="true"
-          >
-            <svg viewBox="0 0 24 24" class="size-2.5 md:size-3" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m5 13 5 5L20 7" />
-            </svg>
-          </span>
           <span class="grid shrink-0 place-items-center">
             <svg v-if="item.id === 'countries'" viewBox="0 0 48 48" class="h-6 w-6 shrink-0 md:h-7 md:w-7 land:h-6 land:w-6" fill="none" stroke="#12363f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M6 34.5 16 30l8 4.5 8-4.5 10 4.5" />
@@ -234,12 +226,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
           </span>
           <span class="min-w-0 flex-1 text-left">
             <span class="block truncate text-[13px] font-extrabold leading-tight land:text-xs md:text-sm">{{ item.title }}</span>
-            <span class="flex items-baseline gap-px tabular-nums leading-tight">
+            <span v-if="item.done !== item.needed" class="flex items-baseline gap-px tabular-nums leading-tight">
               <span class="text-[13px] font-extrabold land:text-xs md:text-sm">{{ item.done }}</span>
               <span class="text-[11px] font-bold land:text-[10px] md:text-xs">/{{ item.needed }}</span>
             </span>
           </span>
-          <svg viewBox="0 0 24 24" class="size-4 shrink-0 text-deep/80 md:size-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <span
+            v-if="item.done === item.needed"
+            class="grid size-5 shrink-0 place-items-center rounded-full bg-deep text-[#3dbe74] land:size-4 md:size-6"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 24 24" class="size-3 land:size-2.5 md:size-3.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m5 13 5 5L20 7" />
+            </svg>
+          </span>
+          <svg viewBox="0 0 24 24" class="size-4 shrink-0 text-deep/80 land:size-3.5 md:size-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m9 6 6 6-6 6" />
           </svg>
         </button>
