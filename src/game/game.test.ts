@@ -55,7 +55,18 @@ describe('createRound', () => {
       for (const q of round) {
         const country = countries.find((c) => c.code === q.countryCode)!
         expect(new Set(q.options).size).toBe(4)
-        expect(q.options[q.correctIndex]).toBe(expectedAnswer(country, q.type))
+        if (q.type === 'neighbors') {
+          expect(country.neighbors.length).toBeGreaterThan(0)
+          expect(q.options).not.toContain(neighborLabel(country))
+          const correct = q.options.filter((_, index) => ((q.correctMask ?? 0) & (1 << index)) !== 0)
+          expect(correct.length).toBeGreaterThan(0)
+          for (const name of correct) {
+            const neighbor = countries.find((item) => neighborLabel(item) === name)!
+            expect(country.neighbors).toContain(neighbor.code)
+          }
+        } else {
+          expect(q.options[q.correctIndex]).toBe(expectedAnswer(country, q.type))
+        }
       }
     }
   })
@@ -65,13 +76,17 @@ describe('createRound', () => {
     expect(createRound('mix', 'a', countries)).not.toEqual(createRound('mix', 'b', countries))
   })
 
-  it('mixes flags, capitals, maps and currencies', () => {
+  it('mixes flags, capitals, maps, currencies and neighbours', () => {
     const round = createRound('mix', 'x', countries)
-    expect(new Set(round.map((q) => q.type))).toEqual(new Set(['flag', 'capital', 'map', 'currency']))
+    expect(new Set(round.map((q) => q.type))).toEqual(new Set(['flag', 'capital', 'map', 'currency', 'neighbors']))
     for (const q of round.filter((question) => question.type === 'currency')) {
       const country = countries.find((item) => item.code === q.countryCode)!
       expect(country.currency.length).toBeGreaterThan(0)
       expect(q.options[q.correctIndex]).toBe(country.currency)
+    }
+    for (const q of round.filter((question) => question.type === 'neighbors')) {
+      const country = countries.find((item) => item.code === q.countryCode)!
+      expect(country.neighbors.length).toBeGreaterThan(0)
     }
   })
 
@@ -107,6 +122,7 @@ describe('createRound', () => {
         if (count <= pool.length) expect(new Set(round.map((q) => q.countryCode)).size).toBe(round.length)
         expect(new Set(round.map((q) => q.type)).size).toBe(typeCount)
         if (continent === 'Oceania') expect(round.some((q) => q.type === 'currency')).toBe(false)
+        expect(round.some((q) => q.type === 'neighbors')).toBe(false)
         for (const q of round) {
           const country = pool.find((item) => item.code === q.countryCode)
           expect(country, q.countryCode).toBeTruthy()

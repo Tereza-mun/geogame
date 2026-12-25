@@ -144,7 +144,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
           </span>
           <span class="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-2.5 py-2">
             <span class="text-base font-bold leading-tight short:text-sm land:text-sm md:text-lg">Mix otázek</span>
-            <span class="hidden truncate text-sm text-sea md:block">Vlajky, města, mapy i měny</span>
+            <span class="hidden truncate text-sm text-sea md:block">Vlajky, města, mapy, měny i sousedé</span>
           </span>
         </button>
       </section>

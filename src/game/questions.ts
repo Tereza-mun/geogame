@@ -3,7 +3,7 @@ import { countriesOn } from './continents'
 import type { Continent, Country, Mode, Question, QuestionType } from './types'
 
 export const QUESTIONS_PER_ROUND = 10
-const MIX_TYPES: QuestionType[] = ['flag', 'capital', 'map', 'currency']
+const MIX_TYPES: QuestionType[] = ['flag', 'capital', 'map', 'currency', 'neighbors']
 const CONTINENT_TYPES: QuestionType[] = ['flag', 'capital', 'map', 'currency']
 const OCEANIA_TYPES: QuestionType[] = ['flag', 'capital', 'map']
 
@@ -234,12 +234,13 @@ export function createRound(
     map: types.filter((type) => type === 'map').length,
     capital: types.filter((type) => type === 'capital').length,
     currency: types.filter((type) => type === 'currency').length,
+    neighbors: types.filter((type) => type === 'neighbors').length,
   }
   return types.map((type) => {
     const index = remaining.findIndex((country) => {
       if (!isEligible(country, type as QuestionType)) return false
       // Keep enough countries for the scarcer questions still to come.
-      return (['map', 'capital', 'currency'] as const).every((skill) => {
+      return (['map', 'capital', 'currency', 'neighbors'] as const).every((skill) => {
         const left = remaining.filter((item) => isEligible(item, skill)).length
         const after = left - (isEligible(country, skill) ? 1 : 0)
         const need = stillNeeded[skill] - (skill === type ? 1 : 0)
@@ -248,7 +249,7 @@ export function createRound(
     })
     if (index < 0) throw new Error(`Not enough countries for "${type}"`)
     const [target] = remaining.splice(index, 1)
-    if (type === 'map' || type === 'capital' || type === 'currency') stillNeeded[type]--
+    if (type === 'map' || type === 'capital' || type === 'currency' || type === 'neighbors') stillNeeded[type]--
     return createQuestion(target!, type as QuestionType, pool, random)
   })
 }
