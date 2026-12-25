@@ -4,7 +4,7 @@
 // the source data treats its sea gap with India as a border.
 // Run with `node scripts/build-neighbors.mjs`. Does not regenerate flags or quiz maps.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { geoArea, geoAzimuthalEqualArea, geoCentroid, geoDistance, geoPath } from 'd3-geo'
+import { geoArea, geoAzimuthalEqualArea, geoBounds, geoCentroid, geoDistance, geoPath } from 'd3-geo'
 import { optimize } from 'svgo'
 import { feature, mergeArcs } from 'topojson-client'
 import { neighborCodes } from './neighbor-borders.mjs'
@@ -92,6 +92,112 @@ function landFacing(country, targetLand) {
   const closer = polygons.filter((x) => x.area > largestArea * 0.01 && geoDistance(x.centre, targetCentre) < mainDist - 0.02)
   if (!closer.length) return main
   return { type: 'MultiPolygon', coordinates: closer.map((x) => x.p.coordinates) }
+}
+
+function polygonsOf(geometry) {
+  if (!geometry) return []
+  if (geometry.type === 'Polygon') return [geometry.coordinates]
+  if (geometry.type === 'MultiPolygon') return geometry.coordinates
+  return []
+}
+
+function unionBounds(geometries) {
+  let west = Infinity
+  let south = Infinity
+  let east = -Infinity
+  let north = -Infinity
+  for (const geometry of geometries) {
+    const [[w, s], [e, n]] = geoBounds({ type: 'Feature', geometry, properties: {} })
+    if (![w, s, e, n].every(Number.isFinite)) continue
+    // A shape across the antimeridian reports west > east. Keep the nearby side only when the span is the short one.
+    if (w <= e) {
+      west = Math.min(west, w)
+      east = Math.max(east, e)
+    } else {
+      west = Math.min(west, w)
+      east = Math.max(east, e + 360)
+    }
+    south = Math.min(south, s)
+    north = Math.max(north, n)
+  }
+  if (!Number.isFinite(west)) return null
+  return { west, south, east, north }
+}
+
+function expandBounds(bounds) {
+  const lonSpan = Math.max(1, bounds.east - bounds.west)
+  const latSpan = Math.max(1, bounds.north - bounds.south)
+  const lonPad = Math.min(8, Math.max(2.5, lonSpan * 0.22))
+  const latPad = Math.min(6, Math.max(2, latSpan * 0.22))
+  return {
+    west: bounds.west - lonPad,
+    east: bounds.east + lonPad,
+    south: bounds.south - latPad,
+    north: bounds.north + latPad,
+  }
+}
+
+function ringOverlaps(ring, bounds) {
+  const [[west, south], [east, north]] = geoBounds({ type: 'Polygon', coordinates: [ring] })
+  if (![west, south, east, north].every(Number.isFinite)) return false
+  if (north < bounds.south || south > bounds.north) return false
+  if (west <= east) return east >= bounds.west && west <= bounds.east
+  // Ring crosses the antimeridian. A local European box should ignore the far side.
+  return bounds.east >= west || bounds.west <= east
+}
+
+function smallPolygon(polygon) {
+  const area = geoArea({ type: 'Polygon', coordinates: polygon })
+  if (area > 0 && area < 2 * Math.PI) return polygon
+  const reversed = polygon.map((ring) => ring.slice().reverse())
+  const reversedArea = geoArea({ type: 'Polygon', coordinates: reversed })
+  if (reversedArea > 0 && reversedArea < 2 * Math.PI) return reversed
+  return null
+}
+
+function clipRing(ring, bounds) {
+  if (ring.length < 4) return null
+  let points = ring[0][0] === ring.at(-1)[0] && ring[0][1] === ring.at(-1)[1] ? ring.slice(0, -1) : ring.slice()
+  const clip = (inside, intersect) => {
+    if (!points.length) return
+    const next = []
+    let prev = points[points.length - 1]
+    for (const point of points) {
+      const prevIn = inside(prev)
+      const pointIn = inside(point)
+      if (pointIn) {
+        if (!prevIn) next.push(intersect(prev, point))
+        next.push(point)
+      } else if (prevIn) next.push(intersect(prev, point))
+      prev = point
+    }
+    points = next
+  }
+  const cut = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+  clip((p) => p[0] >= bounds.west, (a, b) => cut(a, b, (bounds.west - a[0]) / ((b[0] - a[0]) || 1e-12)))
+  clip((p) => p[0] <= bounds.east, (a, b) => cut(a, b, (bounds.east - a[0]) / ((b[0] - a[0]) || 1e-12)))
+  clip((p) => p[1] >= bounds.south, (a, b) => cut(a, b, (bounds.south - a[1]) / ((b[1] - a[1]) || 1e-12)))
+  clip((p) => p[1] <= bounds.north, (a, b) => cut(a, b, (bounds.north - a[1]) / ((b[1] - a[1]) || 1e-12)))
+  if (points.length < 3) return null
+  points.push(points[0])
+  return points
+}
+
+/** Keep only the part of Russia that sits beside the question country and its other neighbours. */
+function russiaNear(geometry, nearby) {
+  const bounds = unionBounds(nearby)
+  if (!bounds) return null
+  const clipped = expandBounds(bounds)
+  const polygons = polygonsOf(geometry)
+    .map((polygon) => {
+      if (!polygon[0] || !ringOverlaps(polygon[0], clipped)) return null
+      const rings = polygon.map((ring) => clipRing(ring, clipped)).filter(Boolean)
+      if (!rings.length || rings[0].length < 4) return null
+      return smallPolygon(rings)
+    })
+    .filter(Boolean)
+  if (!polygons.length) return null
+  return { type: 'MultiPolygon', coordinates: polygons }
 }
 
 function compactPath(d) {
@@ -197,11 +303,17 @@ function drawNeighborMap(target, neighbors, worlds, labels = true) {
   if (!detailed) return null
 
   const targetLand = mainland(detailed)
-  const focus = [target, ...neighbors].map((country) => {
+  const drawn = [target, ...neighbors].map((country) => {
     const found = find(country)
     if (!found) return null
     const geometry = country.code === target.code ? targetLand : landFacing(found, targetLand)
-    return { type: 'Feature', geometry, properties: {} }
+    return { country, found, geometry }
+  }).filter(Boolean)
+  const nearby = drawn.filter((item) => item.country.code !== 'ru' || target.code === 'ru').map((item) => item.geometry)
+  const focus = drawn.map((item) => {
+    if (item.country.code !== 'ru' || target.code === 'ru') return { type: 'Feature', geometry: item.geometry, properties: {} }
+    const clipped = russiaNear(item.found.geometry, nearby)
+    return clipped ? { type: 'Feature', geometry: clipped, properties: {}, clipped: true } : null
   }).filter(Boolean)
   if (!focus.length) return null
 
@@ -231,7 +343,9 @@ function drawNeighborMap(target, neighbors, worlds, labels = true) {
   const placed = labels ? placeLabels([target, ...neighbors].flatMap((country) => {
     const found = find(country)
     if (!found) return []
-    const land = country.code === target.code ? mainland(found) : landFacing(found, mainland(detailed))
+    const land = country.code === 'ru' && target.code !== 'ru'
+      ? (russiaNear(found.geometry, nearby) ?? landFacing(found, mainland(detailed)))
+      : country.code === target.code ? mainland(found) : landFacing(found, mainland(detailed))
     const [x, y] = path.centroid(land)
     if (!Number.isFinite(x) || !Number.isFinite(y)) return []
     const [[a0, b0], [a1, b1]] = path.bounds(land)
