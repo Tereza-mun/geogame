@@ -10,7 +10,7 @@ const topics = [
   {
     id: 'goal',
     title: 'Cíl',
-    text: 'Zeměkvíz je zeměpisný kvíz. Cílem je poznávat země světa: jejich vlajky, hlavní města, polohu na mapě, měny a sousední země.',
+    text: 'Zeměkvíz je zeměpisný kvíz. Cílem je poznávat země světa: jejich vlajky, hlavní města, polohu na mapě, měny a sousední země. Kvízy nejsou na čas, před odpovědí si můžeš dát na rozmyšlenou.',
   },
   {
     id: 'solo',
