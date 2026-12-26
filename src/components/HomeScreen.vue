@@ -112,8 +112,10 @@ const themes: { mode: Mode; title: string; text: string }[] = [
   { mode: 'capital', title: 'Hlavní města', text: 'Najdi hlavní město' },
   { mode: 'map', title: 'Státy', text: 'Najdi stát podle mapy' },
   { mode: 'currency', title: 'Měny', text: 'Najdi měnu země' },
+  { mode: 'language', title: 'Jazyky', text: 'Najdi jazyk země' },
   { mode: 'continent', title: 'Podle kontinentu', text: 'Vyber kontinent' },
   { mode: 'neighbors', title: 'Sousední země', text: 'Urči sousední země' },
+  { mode: 'mix', title: 'Mix otázek', text: 'Vlajky, města, mapy, měny, jazyky i sousedé' },
 ]
 
 const emit = defineEmits<{ start: [mode: Mode]; collection: [theme: CollectionTheme]; continents: []; rename: [profile: Profile]; about: [] }>()
@@ -149,6 +151,12 @@ const collections = computed(() => [
     needed: game.currencies.needed,
   },
   {
+    id: 'language' as const,
+    title: 'Jazyky',
+    done: game.languages.done,
+    needed: game.languages.needed,
+  },
+  {
     id: 'continent' as const,
     title: 'Kontinenty',
     done: game.continents.done,
@@ -166,7 +174,7 @@ onMounted(() => {
   window.scrollTo(0, 0)
   window.addEventListener('keydown', onStatsKey)
   openCelebration()
-  setTimeout(() => ['flag', 'capital', 'map', 'currency', 'neighbors', 'mix'].forEach((mode) => game.prepare(mode as Mode)), 200)
+  setTimeout(() => ['flag', 'capital', 'map', 'currency', 'language', 'neighbors', 'mix'].forEach((mode) => game.prepare(mode as Mode)), 200)
 })
 onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
 </script>
@@ -219,7 +227,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
     <div class="flex min-h-0 flex-col gap-4 overflow-y-auto land:grid land:min-h-0 land:flex-1 land:grid-cols-[minmax(0,1.25fr)_minmax(18rem,0.9fr)] land:items-stretch land:gap-3 land:overflow-hidden md:overflow-visible short:gap-3">
       <section class="flex min-h-0 flex-col gap-2 land:min-h-0" aria-labelledby="themes-heading">
         <h2 id="themes-heading" class="shrink-0 text-lg font-extrabold short:text-base land:text-base">Témata</h2>
-        <ul class="grid grid-cols-2 gap-2 short:gap-1.5 land:min-h-0 land:flex-1 land:grid-rows-3">
+        <ul class="grid grid-cols-2 gap-2 short:gap-1.5 land:min-h-0 land:flex-1 land:grid-rows-4">
           <li v-for="theme in themes" :key="theme.mode" class="min-h-0 min-w-0">
             <button
               type="button"
@@ -236,19 +244,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
             </button>
           </li>
         </ul>
-        <button
-          type="button"
-          class="flex h-14 w-full shrink-0 items-stretch overflow-hidden rounded-2xl bg-abyss text-left transition active:scale-[.98] hover:bg-[#071a20] short:h-12 land:h-12 md:h-auto md:min-h-16"
-          @click="openTheme('mix')"
-        >
-          <span class="grid w-14 shrink-0 place-items-center bg-sea text-deep short:w-12 land:w-12">
-            <QuizIcon mode="mix" icon-class="h-8 w-8 short:h-7 short:w-7 land:h-8 land:w-7" />
-          </span>
-          <span class="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-2.5 py-2">
-            <span class="text-base font-bold leading-tight short:text-sm land:text-sm md:text-lg">Mix otázek</span>
-            <span class="hidden truncate text-sm text-sea md:block">Vlajky, města, mapy, měny i sousedé</span>
-          </span>
-        </button>
       </section>
 
       <section class="mt-4 shrink-0 short:mt-2 land:mt-0 land:flex land:min-h-0 land:flex-col md:mt-2" aria-labelledby="collections-heading">

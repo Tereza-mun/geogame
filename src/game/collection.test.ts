@@ -96,20 +96,36 @@ describe('collection', () => {
     expect(skillTotals(c, countries, 'neighbors')).toEqual({ done: 1, needed: 1 })
   })
 
+  it('counts language answers only in the language collection', () => {
+    const countries = [
+      { code: 'cz', name: 'Česko', capital: 'Praha', currency: 'česká koruna', language: 'čeština', map: true, neighbors: ['at', 'de', 'pl', 'sk'] },
+      { code: 'ao', name: 'Angola', capital: 'Luanda', currency: '', language: '', map: true, neighbors: ['cd'] },
+    ]
+    let c = recordCorrect({}, 'ao', 'language')
+    expect(skillTotals(c, countries, 'language')).toEqual({ done: 0, needed: 1 })
+    expect(topicProgress(c, countries[0]!)).toEqual({ done: 0, needed: 4 })
+    c = recordCorrect(c, 'cz', 'language')
+    expect(isKnown(c, 'cz', 'language')).toBe(true)
+    expect(skillTotals(c, countries, 'language')).toEqual({ done: 1, needed: 1 })
+    expect(isCollected(c, countries[0]!)).toBe(false)
+  })
+
   it('counts neighbour answers in continent progress, but not in country progress', () => {
-    const cz = { code: 'cz', name: 'Česko', capital: 'Praha', currency: 'česká koruna', map: true, region: 'Europe', neighbors: ['at', 'de', 'pl', 'sk'] }
-    const jp = { code: 'jp', name: 'Japonsko', capital: 'Tokio', currency: 'japonský jen', map: true, region: 'Asia', neighbors: [] }
+    const cz = { code: 'cz', name: 'Česko', capital: 'Praha', currency: 'česká koruna', language: 'čeština', map: true, region: 'Europe', neighbors: ['at', 'de', 'pl', 'sk'] }
+    const jp = { code: 'jp', name: 'Japonsko', capital: 'Tokio', currency: 'japonský jen', language: 'japonština', map: true, region: 'Asia', neighbors: [] }
     let c = recordCorrect({}, 'cz', 'neighbors')
     expect(topicProgress(c, cz)).toEqual({ done: 0, needed: 4 })
     expect(isCollected(c, cz)).toBe(false)
-    expect(continentTopicProgress(c, cz)).toEqual({ done: 1, needed: 5 })
-    expect(continentProgress(c, [cz], 'Europe')).toEqual({ done: 1, needed: 5 })
+    expect(continentTopicProgress(c, cz)).toEqual({ done: 1, needed: 6 })
+    expect(continentProgress(c, [cz], 'Europe')).toEqual({ done: 1, needed: 6 })
     expect(isContinentCountryKnown(c, cz)).toBe(false)
-    expect(continentProgress(c, [jp], 'Asia')).toEqual({ done: 0, needed: 4 })
+    expect(continentProgress(c, [jp], 'Asia')).toEqual({ done: 0, needed: 5 })
+    c = recordCorrect(c, 'cz', 'language')
+    expect(continentTopicProgress(c, cz)).toEqual({ done: 2, needed: 6 })
     for (const skill of ['flag', 'capital', 'map', 'currency'] as const) c = recordCorrect(c, 'cz', skill)
     expect(isCollected(c, cz)).toBe(true)
     expect(isContinentCountryKnown(c, cz)).toBe(true)
-    expect(continentProgress(c, [cz], 'Europe')).toEqual({ done: 5, needed: 5 })
+    expect(continentProgress(c, [cz], 'Europe')).toEqual({ done: 6, needed: 6 })
   })
 
   it('leaves out countries a theme collection never asks about', () => {
@@ -124,6 +140,9 @@ describe('collection', () => {
     expect(countriesForTheme(countries, 'currency').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
     expect(countriesForTheme(countries, 'continent').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
     expect(countriesForTheme([...countries, { code: 'ao', name: 'Angola', capital: 'Luanda', currency: '', map: true }], 'currency').map((country) => country.code)).toEqual(['cz', 'sg', 'va'])
+    expect(countriesForTheme(quizCountries, 'language')).toHaveLength(95)
+    expect(countriesForTheme(quizCountries, 'language').some((country) => country.code === 'ao' || country.code === 'bj')).toBe(false)
+    expect(countriesForTheme(quizCountries, 'language').some((country) => country.code === 'cz' || country.code === 'za')).toBe(true)
     expect(countriesForTheme(quizCountries, 'neighbors')).toHaveLength(159)
     expect(countriesForTheme(quizCountries, 'neighbors').some((country) => country.code === 'jp' || country.code === 'lk')).toBe(false)
     expect(countriesForTheme(quizCountries, 'neighbors').some((country) => country.code === 'sg' || country.code === 'bh')).toBe(true)

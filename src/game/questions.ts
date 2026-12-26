@@ -3,9 +3,9 @@ import { countriesOn } from './continents'
 import type { Continent, Country, Mode, Question, QuestionType } from './types'
 
 export const QUESTIONS_PER_ROUND = 10
-const MIX_TYPES: QuestionType[] = ['flag', 'capital', 'map', 'currency', 'neighbors']
-const CONTINENT_TYPES: QuestionType[] = ['flag', 'capital', 'map', 'currency']
-const OCEANIA_TYPES: QuestionType[] = ['flag', 'capital', 'map']
+const MIX_TYPES: QuestionType[] = ['flag', 'capital', 'map', 'currency', 'language', 'neighbors']
+const CONTINENT_TYPES: QuestionType[] = ['flag', 'capital', 'map', 'currency', 'language']
+const OCEANIA_TYPES: QuestionType[] = ['flag', 'capital', 'map', 'language']
 
 /** Flags too alike to be offered in the same question. */
 const LOOKALIKE_FLAGS = [
@@ -18,6 +18,7 @@ export function isEligible(country: Country, type: QuestionType): boolean {
   if (type === 'map') return country.map
   if (type === 'capital') return country.capital !== null
   if (type === 'currency') return country.currency.length > 0
+  if (type === 'language') return country.language.length > 0
   if (type === 'neighbors') return country.neighbors.length > 0
   return true
 }
@@ -45,6 +46,7 @@ function clashes(a: Country, b: Country, type: QuestionType): boolean {
 function answerLabel(country: Country, type: QuestionType) {
   if (type === 'capital') return country.capital!
   if (type === 'currency') return country.currency
+  if (type === 'language') return country.language
   return country.name
 }
 
@@ -56,7 +58,7 @@ export function neighborLabel(country: Country) {
 /** Two neighbours from the same part of the world, one from the wider region. */
 function pickWrongCountries(target: Country, pool: Country[], type: QuestionType, random: Random): Country[] {
   const candidates = shuffle(
-    pool.filter((c) => !clashes(target, c, type) && answerLabel(c, type) !== answerLabel(target, type)),
+    pool.filter((c) => !clashes(target, c, type) && answerLabel(c, type) !== answerLabel(target, type) && (type !== 'language' || !target.languages.includes(answerLabel(c, type)))),
     random,
   )
   // Shared currencies, such as the euro, must not appear twice in one question.
@@ -138,6 +140,24 @@ function continentQuestionCount(pool: Country[], types: QuestionType[]) {
   return types.reduce((total, type) => total + pool.filter((country) => isEligible(country, type)).length, 0)
 }
 
+/** True when each remaining question can still take a different unused country. */
+function canCover(types: QuestionType[], countries: Country[]): boolean {
+  const taken = countries.map(() => -1)
+  const place = (typeIndex: number, seen: boolean[]): boolean => {
+    for (let index = 0; index < countries.length; index++) {
+      if (seen[index] || !isEligible(countries[index]!, types[typeIndex]!)) continue
+      seen[index] = true
+      const owner = taken[index]!
+      if (owner === -1 || place(owner, seen)) {
+        taken[index] = typeIndex
+        return true
+      }
+    }
+    return false
+  }
+  return types.every((_, typeIndex) => place(typeIndex, countries.map(() => false)))
+}
+
 /** Spread the round across the mixed themes, without asking one theme more often than it has countries. */
 function planContinentTypes(count: number, types: QuestionType[], pool: Country[], random: Random): QuestionType[] {
   const left = new Map(types.map((type) => [type, pool.filter((country) => isEligible(country, type)).length]))
@@ -156,8 +176,9 @@ function planContinentTypes(count: number, types: QuestionType[], pool: Country[
   return shuffle(plan, random)
 }
 
-function createContinentRound(pool: Country[], continent: Continent, seed: string, count: number, recent: readonly (readonly string[])[]): Question[] {
-  // Oceania has only two familiar currencies, both the dollar, so that round stays flag, capital and map.
+function createContinentRound(pool: Country[], countries: Country[], continent: Continent, seed: string, count: number, recent: readonly (readonly string[])[]): Question[] {
+  // Oceania has only two familiar currencies, both the dollar, so that round skips currencies.
+  // Language options can come from outside the continent, because some continents share only a few languages.
   const types = continent === 'Oceania' ? OCEANIA_TYPES : CONTINENT_TYPES
   const random = createRandom(`continent:${continent}:${seed}`)
   const size = Math.min(count, continentQuestionCount(pool, types))
@@ -175,21 +196,16 @@ function createContinentRound(pool: Country[], continent: Continent, seed: strin
         if (byUse) return byUse
         return Number(a.code === previous) - Number(b.code === previous)
       })
-    // Keep unused countries for later map, capital or currency questions when the continent is short on them.
-    const keepsEnough = (country: Country) =>
-      (['map', 'capital', 'currency'] as const).every((skill) => {
-        if (!types.includes(skill)) return true
-        const unusedEligible = pool.filter((item) => !times.has(item.code) && isEligible(item, skill)).length
-        const after = unusedEligible - (!times.has(country.code) && isEligible(country, skill) ? 1 : 0)
-        return after >= future.filter((item) => item === skill).length
-      })
     const unused = ordered.filter((country) => !times.has(country.code))
-    const target = unused.find(keepsEnough) ?? ordered.find((country) => times.has(country.code)) ?? unused[0]
+    const free = pool.filter((country) => !times.has(country.code))
+    // Prefer an unused country that still leaves the rest of the round fillable without a repeat.
+    const kept = unused.find((country) => canCover(future, free.filter((item) => item.code !== country.code)))
+    const target = kept ?? unused[0] ?? ordered.find((country) => times.has(country.code))
     if (!target) throw new Error(`Not enough countries for "${type}"`)
     used.add(`${target.code}:${type}`)
     times.set(target.code, (times.get(target.code) ?? 0) + 1)
     previous = target.code
-    return createQuestion(target, type, pool, random)
+    return createQuestion(target, type, type === 'language' ? countries : pool, random)
   })
   return separateRepeats(round)
 }
@@ -222,7 +238,7 @@ export function createRound(
   recent: readonly (readonly string[])[] = [],
 ): Question[] {
   const pool = continent ? countriesOn(countries, continent) : countries
-  if (continent) return createContinentRound(pool, continent, seed, count, recent)
+  if (continent) return createContinentRound(pool, countries, continent, seed, count, recent)
   const mixedTypes = mode === 'mix' ? MIX_TYPES : null
   const random = createRandom(`${mode}:${seed}`)
   const types = shuffle(
@@ -234,13 +250,14 @@ export function createRound(
     map: types.filter((type) => type === 'map').length,
     capital: types.filter((type) => type === 'capital').length,
     currency: types.filter((type) => type === 'currency').length,
+    language: types.filter((type) => type === 'language').length,
     neighbors: types.filter((type) => type === 'neighbors').length,
   }
   return types.map((type) => {
     const index = remaining.findIndex((country) => {
       if (!isEligible(country, type as QuestionType)) return false
       // Keep enough countries for the scarcer questions still to come.
-      return (['map', 'capital', 'currency', 'neighbors'] as const).every((skill) => {
+      return (['map', 'capital', 'currency', 'language', 'neighbors'] as const).every((skill) => {
         const left = remaining.filter((item) => isEligible(item, skill)).length
         const after = left - (isEligible(country, skill) ? 1 : 0)
         const need = stillNeeded[skill] - (skill === type ? 1 : 0)
@@ -249,7 +266,7 @@ export function createRound(
     })
     if (index < 0) throw new Error(`Not enough countries for "${type}"`)
     const [target] = remaining.splice(index, 1)
-    if (type === 'map' || type === 'capital' || type === 'currency' || type === 'neighbors') stillNeeded[type]--
+    if (type === 'map' || type === 'capital' || type === 'currency' || type === 'language' || type === 'neighbors') stillNeeded[type]--
     return createQuestion(target!, type as QuestionType, pool, random)
   })
 }

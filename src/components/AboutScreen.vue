@@ -17,7 +17,7 @@ const topics = [
   {
     id: 'goal',
     title: 'Cíl',
-    text: 'Zeměkvíz je zeměpisný kvíz. Cílem je poznávat země světa: jejich vlajky, hlavní města, polohu na mapě, měny a sousední země. Kvízy nejsou na čas, před odpovědí si můžeš dát na rozmyšlenou.',
+    text: 'Zeměkvíz je zeměpisný kvíz. Cílem je poznávat země světa: jejich vlajky, hlavní města, polohu na mapě, měny, jazyky a sousední země. Kvízy nejsou na čas, před odpovědí si můžeš dát na rozmyšlenou.',
   },
   {
     id: 'solo',
@@ -27,12 +27,12 @@ const topics = [
   {
     id: 'collection',
     title: 'Kolekce',
-    text: 'Každé téma má svou kolekci. Vlajku, město, stát, měnu nebo sousedy získáš, až je správně určíš. Kontinent je hotový, až poznáš jeho vlajky, státy, hlavní města, měny a sousedy.',
+    text: 'Každé téma má svou kolekci. Vlajku, město, stát, měnu, jazyk nebo sousedy získáš, až je správně určíš. Kontinent je hotový, až poznáš jeho vlajky, státy, hlavní města, měny, jazyky a sousedy.',
   },
   {
     id: 'levels',
     title: 'Úrovně',
-    text: 'Až budeš mít všech šest kolekcí, můžeš získat odznak a postoupit na úroveň Expert, později pak na úroveň Šampion. Kolekce pak začnou znovu a každou odpověď bude potřeba trefit víckrát.',
+    text: 'Až budeš mít všech sedm kolekcí, můžeš získat odznak a postoupit na úroveň Expert, později pak na úroveň Šampion. Kolekce pak začnou znovu a každou odpověď bude potřeba trefit víckrát.',
   },
   {
     id: 'multiplayer',

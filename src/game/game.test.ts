@@ -7,11 +7,12 @@ import { createSession, mistakesOf, nextQuestion, scoreOf, submitAnswer } from '
 import type { Continent, Country, Mode, QuestionType } from './types'
 
 const countries: Country[] = data
-const modes: Mode[] = ['flag', 'capital', 'map', 'currency', 'mix']
+const modes: Mode[] = ['flag', 'capital', 'map', 'currency', 'language', 'mix']
 
 function expectedAnswer(country: Country, type: QuestionType) {
   if (type === 'capital') return country.capital
   if (type === 'currency') return country.currency
+  if (type === 'language') return country.language
   return country.name
 }
 const continents = CONTINENTS.map((continent) => continent.id)
@@ -43,6 +44,13 @@ describe('country data', () => {
     expect(countries.find((c) => c.code === 'za')?.currency).toBe('rand')
     expect(countries.find((c) => c.code === 'eg')?.currency).toBe('libra')
     expect(countries.find((c) => c.code === 'ma')?.currency).toBe('dirham')
+    const languageQuiz = countries.filter((c) => c.language)
+    expect(languageQuiz).toHaveLength(95)
+    expect(countries.find((c) => c.code === 'ao')?.language).toBe('')
+    expect(countries.find((c) => c.code === 'ao')?.languages).toEqual([])
+    expect(countries.find((c) => c.code === 'cz')?.language).toBe('čeština')
+    expect(countries.find((c) => c.code === 'ch')?.languages).toEqual(['němčina', 'francouzština', 'italština', 'rétorománština'])
+    expect(countries.find((c) => c.code === 'ca')?.language).toBe('angličtina')
   })
 })
 
@@ -76,13 +84,18 @@ describe('createRound', () => {
     expect(createRound('mix', 'a', countries)).not.toEqual(createRound('mix', 'b', countries))
   })
 
-  it('mixes flags, capitals, maps, currencies and neighbours', () => {
+  it('mixes flags, capitals, maps, currencies, languages and neighbours', () => {
     const round = createRound('mix', 'x', countries)
-    expect(new Set(round.map((q) => q.type))).toEqual(new Set(['flag', 'capital', 'map', 'currency', 'neighbors']))
+    expect(new Set(round.map((q) => q.type))).toEqual(new Set(['flag', 'capital', 'map', 'currency', 'language', 'neighbors']))
     for (const q of round.filter((question) => question.type === 'currency')) {
       const country = countries.find((item) => item.code === q.countryCode)!
       expect(country.currency.length).toBeGreaterThan(0)
       expect(q.options[q.correctIndex]).toBe(country.currency)
+    }
+    for (const q of round.filter((question) => question.type === 'language')) {
+      const country = countries.find((item) => item.code === q.countryCode)!
+      expect(country.language.length).toBeGreaterThan(0)
+      expect(q.options[q.correctIndex]).toBe(country.language)
     }
     for (const q of round.filter((question) => question.type === 'neighbors')) {
       const country = countries.find((item) => item.code === q.countryCode)!
@@ -113,23 +126,33 @@ describe('createRound', () => {
     const names = new Set(pool.map((country) => country.name))
     const capitals = new Set(pool.flatMap((country) => country.capital ?? []))
     const currencies = new Set(pool.flatMap((country) => country.currency || []))
-    const typeCount = continent === 'Oceania' ? 3 : 4
+    const languages = new Set(countries.flatMap((country) => country.language || []))
+    const typeCount = continent === 'Oceania' ? 4 : 5
     for (let i = 0; i < 80; i++) {
       for (const count of [10, 20, 30]) {
         const round = createRound('continent', `c-${continent}-${i}`, countries, count, continent)
         expect(round).toHaveLength(count)
         expect(new Set(round.map((q) => `${q.countryCode}:${q.type}`)).size).toBe(round.length)
-        if (count <= pool.length) expect(new Set(round.map((q) => q.countryCode)).size).toBe(round.length)
+        const scarce = round.filter((q) => q.type === 'currency' || q.type === 'language').length
+        const scarceCountries = pool.filter((country) => country.currency || country.language).length
+        if (count <= pool.length && scarce <= scarceCountries) expect(new Set(round.map((q) => q.countryCode)).size).toBe(round.length)
         expect(new Set(round.map((q) => q.type)).size).toBe(typeCount)
         if (continent === 'Oceania') expect(round.some((q) => q.type === 'currency')).toBe(false)
         expect(round.some((q) => q.type === 'neighbors')).toBe(false)
+        expect(round.some((q) => q.type === 'language')).toBe(true)
         for (const q of round) {
           const country = pool.find((item) => item.code === q.countryCode)
           expect(country, q.countryCode).toBeTruthy()
           expect(new Set(q.options).size).toBe(4)
           expect(q.options[q.correctIndex]).toBe(expectedAnswer(country!, q.type))
+          if (q.type === 'language') {
+            expect(country!.language.length).toBeGreaterThan(0)
+            for (const option of q.options.filter((option) => option !== country!.language)) {
+              expect(country!.languages.includes(option), `${country!.code} ${option}`).toBe(false)
+            }
+          }
           for (const option of q.options) {
-            const known = q.type === 'capital' ? capitals : q.type === 'currency' ? currencies : names
+            const known = q.type === 'capital' ? capitals : q.type === 'currency' ? currencies : q.type === 'language' ? languages : names
             expect(known.has(option), option).toBe(true)
           }
         }
@@ -163,6 +186,30 @@ describe('createRound', () => {
       }
     }
     expect(createRound('currency', 'long-currency', countries, 30)).toHaveLength(30)
+  })
+
+  it('offers four different languages and never marks another language of the country as wrong', () => {
+    const quiz = countries.filter((country) => country.language)
+    const labels = new Set(quiz.map((country) => country.language))
+    const asked = new Set(quiz.map((country) => country.code))
+    expect(countries.find((country) => country.code === 'cz')?.language).toBe('čeština')
+    expect(countries.find((country) => country.code === 'at')?.language).toBe('němčina')
+    expect(countries.find((country) => country.code === 'br')?.language).toBe('portugalština')
+    expect(countries.find((country) => country.code === 'jp')?.language).toBe('japonština')
+    for (let i = 0; i < 200; i++) {
+      for (const q of createRound('language', `l${i}`, countries)) {
+        const country = countries.find((item) => item.code === q.countryCode)!
+        expect(asked.has(q.countryCode), q.countryCode).toBe(true)
+        expect(q.type).toBe('language')
+        expect(new Set(q.options).size).toBe(4)
+        expect(q.options[q.correctIndex]).toBe(country.language)
+        for (const option of q.options) expect(labels.has(option), option).toBe(true)
+        for (const option of q.options.filter((option) => option !== country.language)) {
+          expect(country.languages.includes(option), `${country.code} ${option}`).toBe(false)
+        }
+      }
+    }
+    expect(createRound('language', 'long-language', countries, 30)).toHaveLength(30)
   })
 
   it('keeps countries from the last three rounds out when enough others remain', () => {

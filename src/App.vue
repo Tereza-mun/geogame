@@ -34,7 +34,7 @@ const playerCount = ref(2)
 const opponents = ref<Profile[]>(loadOpponents())
 const updateBannerAllowed = computed(() => (!profile.value || (!showCollection.value && !showContinents.value && !pending.value && !game.session)) && !showAbout.value)
 
-const MODES: Mode[] = ['flag', 'capital', 'map', 'currency', 'neighbors', 'continent', 'mix']
+const MODES: Mode[] = ['flag', 'capital', 'map', 'currency', 'language', 'neighbors', 'continent', 'mix']
 function isMode(value: unknown): value is Mode {
   return typeof value === 'string' && MODES.includes(value as Mode)
 }

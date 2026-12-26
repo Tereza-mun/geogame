@@ -64,6 +64,7 @@ const PROMPTS: Record<QuestionType, string> = {
   map: 'Která země je na mapě vyznačená?',
   capital: 'Jaké je hlavní město této země:',
   currency: 'Jaká je měna této země:',
+  language: 'Jaký je jazyk této země:',
   neighbors: 'Urči sousedy:',
 }
 const IMAGE_ALT: Record<QuestionType, string> = {
@@ -71,9 +72,10 @@ const IMAGE_ALT: Record<QuestionType, string> = {
   map: 'Mapa s vyznačenou hádanou zemí',
   capital: '',
   currency: '',
+  language: '',
   neighbors: '',
 }
-const named = computed(() => question.value?.type === 'capital' || question.value?.type === 'currency')
+const named = computed(() => question.value?.type === 'capital' || question.value?.type === 'currency' || question.value?.type === 'language')
 
 function optionState(index: number) {
   if (!revealed.value) return neighbors.value && (picked.value & (1 << index)) !== 0 ? 'picked' : 'idle'

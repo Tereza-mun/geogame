@@ -33,7 +33,7 @@ export function loadBestScores(): BestScores {
       if (typeof value !== 'number') continue
       // "flag" from before round lengths existed becomes "flag:10".
       const migrated = name.includes(':') ? name : `${name}:10`
-      if (/^(flag|capital|map|currency|neighbors|mix):(10|20|30)$/.test(migrated)) scores[migrated as keyof BestScores] = value
+      if (/^(flag|capital|map|currency|language|neighbors|mix):(10|20|30)$/.test(migrated)) scores[migrated as keyof BestScores] = value
       if (/^continent:(Europe|Asia|Africa|Americas|Oceania):(10|20|30)$/.test(migrated)) {
         scores[migrated as keyof BestScores] = value
       }

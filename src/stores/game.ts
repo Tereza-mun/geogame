@@ -75,11 +75,12 @@ export const useGameStore = defineStore('game', () => {
   const maps = computed(() => skillTotals(collection.value, countries, 'map'))
   const capitals = computed(() => skillTotals(collection.value, countries, 'capital'))
   const currencies = computed(() => skillTotals(collection.value, countries, 'currency'))
+  const languages = computed(() => skillTotals(collection.value, countries, 'language'))
   const neighbors = computed(() => skillTotals(collection.value, countries, 'neighbors'))
   const continents = computed(() => continentTotals(collection.value, countries))
   const collectionComplete = computed(() => collected.value === countries.length)
   const collectionsComplete = computed(() =>
-    [flags.value, maps.value, capitals.value, currencies.value, neighbors.value, continents.value].every((item) => item.needed > 0 && item.done === item.needed),
+    [flags.value, maps.value, capitals.value, currencies.value, languages.value, neighbors.value, continents.value].every((item) => item.needed > 0 && item.done === item.needed),
   )
   const needed = computed(() => neededNow())
   const levelUp = computed(() => collectionsComplete.value && nextLevel(level.value) !== null)
@@ -194,8 +195,8 @@ export const useGameStore = defineStore('game', () => {
     const wasCollected = country ? isCollected(collection.value, country) : false
     collection.value = recordCorrect(collection.value, current.countryCode, current.type)
     saveCollection(collection.value)
-    // Neighbour answers fill the neighbour collection and continent progress. Country completion stays on the other skills.
-    if (current.type !== 'neighbors' && country && !wasCollected && isCollected(collection.value, country)) {
+    // Neighbour and language answers fill their own collections. Country completion stays on the other skills.
+    if (current.type !== 'neighbors' && current.type !== 'language' && country && !wasCollected && isCollected(collection.value, country)) {
       newlyCollected.value = [...newlyCollected.value, country]
     }
     if (!collectionWasComplete && collectionsComplete.value) justCompletedCollection.value = true
@@ -260,7 +261,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    session, best, isNewBest, length, duo, players, collection, matches, level, needed, newlyCollected, justCompletedCollection, collected, flags, maps, capitals, currencies, neighbors, continents, collectionComplete, collectionsComplete, levelUp, levelOffer, championWin, countries,
+    session, best, isNewBest, length, duo, players, collection, matches, level, needed, newlyCollected, justCompletedCollection, collected, flags, maps, capitals, currencies, languages, neighbors, continents, collectionComplete, collectionsComplete, levelUp, levelOffer, championWin, countries,
     question, answer, score, mistakes, currentPlayer, playerTurn,
     setLength, setPlayers, prepare, start, choose, next, bestFor, quit, advanceLevel, postponeLevelUp, markChampionCelebrated,
   }

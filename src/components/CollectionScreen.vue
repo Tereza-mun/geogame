@@ -47,10 +47,15 @@ const THEME = computed(() => {
       complete: 'Máš v kolekci všechny měny.',
       hint: `Měnu získáš do kolekce, až ji ${times} správně poznáš.`,
     },
+    language: {
+      title: 'Kolekce jazyků',
+      complete: 'Máš v kolekci všechny jazyky.',
+      hint: `Jazyk získáš do kolekce, až ho ${times} správně poznáš.`,
+    },
     continent: {
       title: 'Kolekce kontinentů',
       complete: 'Máš v kolekci všechny kontinenty.',
-      hint: 'Kontinent získáš do kolekce, až poznáš jeho vlajky, státy, hlavní města, měny a sousedy.',
+      hint: 'Kontinent získáš do kolekce, až poznáš jeho vlajky, státy, hlavní města, měny, jazyky a sousedy.',
     },
     neighbors: {
       title: 'Kolekce sousedů',
@@ -73,6 +78,7 @@ const totals = computed(() => {
   if (props.theme === 'flag') return game.flags
   if (props.theme === 'capital') return game.capitals
   if (props.theme === 'neighbors') return game.neighbors
+  if (props.theme === 'language') return game.languages
   return game.currencies
 })
 const continentGroups = computed(() =>
@@ -105,6 +111,7 @@ const SKILL_LABEL: Record<QuestionType, string> = {
   capital: 'Hlavní město',
   map: 'Mapa',
   currency: 'Měna',
+  language: 'Jazyk',
   neighbors: 'Sousedé',
 }
 
@@ -124,6 +131,7 @@ function neighborNames(country: Country) {
 function sheetLabel(theme: CollectionTheme) {
   if (theme === 'flag') return 'Vlajka'
   if (theme === 'currency') return 'Měna'
+  if (theme === 'language') return 'Jazyk'
   if (theme === 'countries') return 'Mapa'
   if (theme === 'neighbors') return 'Sousedé'
   return 'Hlavní město'
@@ -324,6 +332,11 @@ watch(selected, async (country) => {
               class="min-w-0 truncate text-xs text-sea"
               :title="c.currency"
             >{{ c.currency }}</span>
+            <span
+              v-else-if="theme === 'language' && knownInTheme(c)"
+              class="min-w-0 truncate text-xs text-sea"
+              :title="c.languages.join(', ')"
+            >{{ c.language }}</span>
           </span>
         </button>
       </li>
@@ -366,6 +379,7 @@ watch(selected, async (country) => {
               <h2 id="country-detail-title" ref="sheetHeading" tabindex="-1" class="text-2xl font-extrabold leading-tight">{{ selected.name }}</h2>
               <p v-if="theme === 'capital' && knownInTheme(selected)" class="text-sea">{{ selected.capital }}</p>
               <p v-else-if="theme === 'currency' && knownInTheme(selected)" class="text-sea">{{ selected.currency }}</p>
+              <p v-else-if="theme === 'language' && knownInTheme(selected)" class="text-sea">{{ selected.languages.join(', ') }}</p>
               <p v-else-if="theme === 'neighbors' && knownInTheme(selected)" class="text-sea">{{ neighborNames(selected).join(', ') }}</p>
               <p v-else class="text-sea">{{ knownInTheme(selected) ? 'Poznáno' : 'Ještě neuhodnuto' }}</p>
             </div>

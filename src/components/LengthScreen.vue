@@ -16,6 +16,7 @@ const TITLES: Record<Mode, string> = {
   capital: 'Hlavní města',
   map: 'Státy na mapě',
   currency: 'Měny',
+  language: 'Jazyky',
   neighbors: 'Sousední země',
   continent: 'Kontinent',
   mix: 'Mix otázek',

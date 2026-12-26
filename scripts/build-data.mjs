@@ -9,6 +9,7 @@ import { optimize } from 'svgo'
 import { feature, merge, mergeArcs } from 'topojson-client'
 import { capitals } from './capitals-cs.mjs'
 import { currencies, currencyQuiz } from './currencies-cs.mjs'
+import { languageQuiz, languages } from './languages-cs.mjs'
 import { neighborCodes } from './neighbor-borders.mjs'
 
 const root = new URL('../', import.meta.url)
@@ -208,6 +209,7 @@ for (const c of selected) {
   if (!(c.cca2 in capitals)) throw new Error(`Missing Czech capital for ${c.cca2}`)
   if (!(c.cca2 in currencies)) throw new Error(`Missing Czech currency for ${c.cca2}`)
   if (currencyQuiz.has(c.cca2) && !currencies[c.cca2]) throw new Error(`Missing quiz currency for ${c.cca2}`)
+  if (languageQuiz.has(c.cca2) && !languages[c.cca2]?.[0]) throw new Error(`Missing quiz language for ${c.cca2}`)
   const flag = await buildFlag(code)
   await writeFile(new URL(`public/flags/${code}.${flag.ext}`, root), flag.data)
   totals.flags += flag.size
@@ -223,6 +225,8 @@ for (const c of selected) {
     name: NAME_OVERRIDES[c.cca2] ?? c.translations.ces.common,
     capital: capitals[c.cca2],
     currency: currencyQuiz.has(c.cca2) ? currencies[c.cca2] : '',
+    language: languageQuiz.has(c.cca2) ? languages[c.cca2][0] : '',
+    languages: languageQuiz.has(c.cca2) ? languages[c.cca2] : [],
     region: c.region,
     subregion: c.subregion,
     flag: `${code}.${flag.ext}`,
