@@ -3,8 +3,13 @@ import { computed, onMounted, useTemplateRef } from 'vue'
 import { questionsFor, scoreOf } from '../game/session'
 import { isAvatarId } from '../lib/profile'
 import { useGameStore } from '../stores/game'
-import AvatarIcon from './AvatarIcon.vue'
-import HomeButton from './HomeButton.vue'
+import AvatarIcon from '../ui/AvatarIcon.vue'
+import Confetti from '../ui/Confetti.vue'
+import HomeButton from '../ui/HomeButton.vue'
+import HomeIcon from '../ui/icons/HomeIcon.vue'
+import RefreshIcon from '../ui/icons/RefreshIcon.vue'
+import TrophyIcon from '../ui/icons/TrophyIcon.vue'
+import UiButton from '../ui/UiButton.vue'
 
 defineEmits<{ home: []; start: [] }>()
 const game = useGameStore()
@@ -32,14 +37,6 @@ const message = computed(() => {
   if (share >= 0.5) return 'Dobrá hra!'
   return 'Příště to půjde líp!'
 })
-const confetti = Array.from({ length: 36 }, (_, i) => ({
-  left: `${(i * 17) % 100}%`,
-  delay: `${(i % 9) * 0.12}s`,
-  duration: `${2.4 + (i % 5) * 0.25}s`,
-  color: ['#ffc84a', '#e4572e', '#fffdf7', '#3dbe74', '#cfe6ea'][i % 5],
-  rotate: `${(i * 37) % 360}deg`,
-}))
-
 onMounted(() => {
   window.scrollTo(0, 0)
   heading.value?.focus({ preventScroll: true })
@@ -49,21 +46,10 @@ onMounted(() => {
 
 <template>
   <main v-if="game.duo" class="screen gap-3 pb-16 short:gap-2 land:grid land:max-w-3xl land:grid-cols-2 land:items-center land:gap-x-6 land:pb-14">
-    <div v-if="winner" class="pointer-events-none fixed inset-0 z-40 overflow-hidden" aria-hidden="true">
-      <span
-        v-for="(piece, i) in confetti"
-        :key="i"
-        class="confetti absolute top-[-1.5rem] h-3 w-2 rounded-sm"
-        :style="{ left: piece.left, background: piece.color, animationDelay: piece.delay, animationDuration: piece.duration, '--spin': piece.rotate }"
-      />
-    </div>
+    <Confetti v-if="winner" class="z-40" />
     <div class="grid gap-3 land:gap-2">
       <header class="shrink-0 pt-2 text-center short:pt-0 land:pt-0">
-        <svg viewBox="0 0 64 64" class="mx-auto h-12 w-12 short:h-10 short:w-10 land:h-8 land:w-8" aria-hidden="true">
-          <path fill="#ffc84a" d="M20 8h24v6h8a8 8 0 0 1-8 12.6A14 14 0 0 1 34 38v6h8v6H22v-6h8v-6a14 14 0 0 1-10-11.4A8 8 0 0 1 12 14h8V8z" />
-          <path fill="#e4572e" d="M24 50h16v6H24z" />
-          <path fill="none" stroke="#12363f" stroke-width="2.5" d="M20 14h-6a4 4 0 0 0 4 8M44 14h6a4 4 0 0 1-4 8" />
-        </svg>
+        <TrophyIcon icon-class="mx-auto h-12 w-12 short:h-10 short:w-10 land:h-8 land:w-8" />
         <h1 ref="heading" tabindex="-1" class="mt-2 text-2xl font-extrabold short:text-xl land:mt-1 land:text-xl">
           {{ winner ? 'Gratulujeme!' : 'Remíza!' }}
         </h1>
@@ -87,12 +73,12 @@ onMounted(() => {
       </ul>
 
       <div class="mt-auto grid shrink-0 gap-2 land:mt-0">
-        <button type="button" class="h-12 rounded-2xl bg-sun text-lg font-extrabold text-deep transition active:scale-[.98]" @click="game.start(mode, game.session?.continent)">
+        <UiButton class="h-12 text-lg" @click="game.start(mode, game.session?.continent)">
           Hrát znovu
-        </button>
-        <button type="button" class="h-12 rounded-2xl bg-deep-2 text-lg font-bold transition active:scale-[.98]" @click="$emit('home')">
+        </UiButton>
+        <UiButton variant="secondary" class="h-12 text-lg" @click="$emit('home')">
           Jiný kvíz
-        </button>
+        </UiButton>
       </div>
     </div>
     <HomeButton @click="$emit('start')" />
@@ -134,41 +120,14 @@ onMounted(() => {
     <div v-else class="flex-1" />
 
     <footer class="sticky bottom-0 -mx-4 grid grid-cols-[auto_1fr] gap-3 bg-deep px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <button type="button" class="flex h-14 items-center justify-center gap-2 rounded-xl bg-deep-2 px-5 text-lg font-bold" @click="$emit('home')">
-        <svg viewBox="0 0 24 24" class="size-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 11.5 12 4.5l8 7" />
-          <path d="M6.5 10.5V19.5h11V10.5" />
-        </svg>
+      <UiButton variant="secondary" radius="xl" weight="bold" class="flex h-14 items-center justify-center gap-2 px-5 text-lg" @click="$emit('home')">
+        <HomeIcon icon-class="size-6 shrink-0" />
         Domů
-      </button>
-      <button type="button" class="flex h-14 items-center justify-center gap-2 rounded-xl bg-sun text-lg font-bold text-deep transition active:scale-[.98]" @click="game.start(mode, game.session?.continent)">
-        <svg viewBox="0 0 24 24" class="size-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4.5 12a7.5 7.5 0 0 1 12.7-5.4" />
-          <path d="M17.5 4.5v4h-4" />
-          <path d="M19.5 12a7.5 7.5 0 0 1-12.7 5.4" />
-          <path d="M6.5 19.5v-4h4" />
-        </svg>
+      </UiButton>
+      <UiButton radius="xl" weight="bold" class="flex h-14 items-center justify-center gap-2 text-lg" @click="game.start(mode, game.session?.continent)">
+        <RefreshIcon icon-class="size-6 shrink-0" />
         Hrát znovu
-      </button>
+      </UiButton>
     </footer>
   </main>
 </template>
-
-<style scoped>
-.confetti {
-  animation-name: fall;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
-}
-@keyframes fall {
-  to {
-    transform: translateY(110vh) rotate(var(--spin));
-    opacity: 0.2;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .confetti {
-    display: none;
-  }
-}
-</style>

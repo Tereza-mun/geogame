@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import SearchIcon from '../ui/icons/SearchIcon.vue'
 
 const props = defineProps<{ src: string; alt: string }>()
 
@@ -192,10 +193,7 @@ function onWheel(event: WheelEvent) {
           class="pointer-events-none absolute right-2 bottom-2 grid size-8 place-items-center rounded-full bg-deep/80 text-paper shadow mouse:hidden"
           aria-hidden="true"
         >
-          <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="10.5" cy="10.5" r="6" />
-            <path d="m15 15 5 5" />
-          </svg>
+          <SearchIcon icon-class="size-4" />
         </span>
         <div class="absolute right-2 bottom-2 hidden flex-col gap-1 mouse:flex">
           <button

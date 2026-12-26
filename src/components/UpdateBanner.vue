@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import CloseIcon from '../ui/icons/CloseIcon.vue'
+import RefreshIcon from '../ui/icons/RefreshIcon.vue'
+import IconButton from '../ui/IconButton.vue'
+import UiButton from '../ui/UiButton.vue'
 import { applyUpdate, onUpdateReady } from '../lib/appUpdate'
 
 defineProps<{ allowed: boolean }>()
@@ -32,20 +36,13 @@ function refresh() {
   >
     <div class="flex items-center gap-2 rounded-2xl bg-sun px-3 py-2.5 text-deep shadow-lg">
       <p class="min-w-0 flex-1 text-sm font-bold leading-tight">Je tu nová verze.</p>
-      <button type="button" class="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-deep px-3 text-base font-extrabold text-white" @click="refresh">
-        <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4.5 12a7.5 7.5 0 0 1 12.7-5.4" />
-          <path d="M17.5 4.5v4h-4" />
-          <path d="M19.5 12a7.5 7.5 0 0 1-12.7 5.4" />
-          <path d="M6.5 19.5v-4h4" />
-        </svg>
+      <UiButton variant="dark" radius="xl" class="inline-flex h-11 shrink-0 items-center gap-1.5 px-3 text-base" @click="refresh">
+        <RefreshIcon icon-class="size-5 shrink-0" />
         Obnovit
-      </button>
-      <button type="button" class="grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep/10" aria-label="Zavřít" @click="close">
-        <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-          <path d="M6 6l12 12M18 6 6 18" />
-        </svg>
-      </button>
+      </UiButton>
+      <IconButton label="Zavřít" class="size-11 hover:bg-deep/10" @click="close">
+        <CloseIcon icon-class="size-5" />
+      </IconButton>
     </div>
   </div>
 </template>

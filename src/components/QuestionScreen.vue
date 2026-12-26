@@ -5,7 +5,12 @@ import type { QuestionType } from '../game/types'
 import { isAvatarId } from '../lib/profile'
 import { preloadImage } from '../lib/preload'
 import { useGameStore } from '../stores/game'
-import AvatarIcon from './AvatarIcon.vue'
+import AvatarIcon from '../ui/AvatarIcon.vue'
+import AnswerButton from '../ui/AnswerButton.vue'
+import CloseIcon from '../ui/icons/CloseIcon.vue'
+import IconButton from '../ui/IconButton.vue'
+import ProgressBar from '../ui/ProgressBar.vue'
+import UiButton from '../ui/UiButton.vue'
 import MapZoom from './MapZoom.vue'
 
 defineEmits<{ quit: [] }>()
@@ -73,14 +78,6 @@ function optionState(index: number) {
   if (index === question.value.correctIndex) return 'correct'
   return index === game.answer ? 'wrong' : 'dimmed'
 }
-const OPTION_CLASS = {
-  idle: 'bg-paper text-deep hover:bg-sea active:scale-[.98]',
-  picked: 'bg-sun text-deep',
-  correct: 'bg-good text-white',
-  wrong: 'bg-bad text-white',
-  dimmed: 'bg-deep-2 text-sea',
-}
-
 function chooseOption(index: number) {
   if (revealed.value) return
   if (neighbors.value) picked.value ^= 1 << index
@@ -145,15 +142,11 @@ watch(
     ]"
   >
     <header class="flex shrink-0 items-center gap-3" :class="neighbors && 'land:col-span-2'">
-      <button type="button" class="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep-2" aria-label="Ukončit hru" @click="$emit('quit')">
-        <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-      </button>
-      <div v-if="!duo" class="h-2.5 flex-1 overflow-hidden rounded-full bg-deep-2" role="progressbar" aria-label="Průběh hry" aria-valuemin="0" :aria-valuemax="total" :aria-valuenow="number">
-        <div class="h-full origin-left rounded-full bg-sun transition-transform duration-300" :style="{ transform: `scaleX(${number / total})` }" />
-      </div>
-      <div v-else class="hidden h-2.5 flex-1 overflow-hidden rounded-full bg-deep-2 sm:block short:hidden land:hidden" role="progressbar" aria-label="Průběh hry" aria-valuemin="0" :aria-valuemax="total" :aria-valuenow="number">
-        <div class="h-full origin-left rounded-full bg-sun transition-transform duration-300" :style="{ transform: `scaleX(${number / total})` }" />
-      </div>
+      <IconButton label="Ukončit hru" class="-ml-2 size-11 hover:bg-deep-2" @click="$emit('quit')">
+        <CloseIcon icon-class="size-6" />
+      </IconButton>
+      <ProgressBar v-if="!duo" class="h-2.5 flex-1" label="Průběh hry" :value="number" :max="total" />
+      <ProgressBar v-else class="hidden h-2.5 flex-1 sm:block short:hidden land:hidden" label="Průběh hry" :value="number" :max="total" />
       <span class="ml-auto shrink-0 font-bold tabular-nums">{{ number }} / {{ total }}</span>
     </header>
 
@@ -253,30 +246,25 @@ watch(
     <div ref="neighborAnswers" class="flex shrink-0 flex-col gap-2" :class="neighbors && 'mt-1 land:mt-0 land:self-center'">
     <ul class="grid gap-2 short:gap-1.5 sm:grid-cols-2 sm:gap-3" :class="[named && 'mt-2', neighbors ? 'land:grid-cols-1' : 'land:grid-cols-2']">
       <li v-for="(option, i) in question.options" :key="`${number}-${i}`">
-        <button
-          type="button"
-          class="flex min-h-13 short:min-h-11 land:min-h-10 w-full items-center justify-between gap-2 rounded-xl px-4 py-2 text-left text-lg font-semibold leading-tight transition sm:min-h-16 land:py-1 land:text-base"
-          :class="OPTION_CLASS[optionState(i)]"
-          :aria-disabled="revealed"
-          :aria-pressed="neighbors ? (revealed ? ((game.answer ?? 0) & (1 << i)) !== 0 : (picked & (1 << i)) !== 0) : undefined"
+        <AnswerButton
+          :state="optionState(i)"
+          :revealed="revealed"
+          :pressed="neighbors ? (revealed ? ((game.answer ?? 0) & (1 << i)) !== 0 : (picked & (1 << i)) !== 0) : undefined"
           @click="chooseOption(i)"
         >
           {{ option }}
-          <svg v-if="optionState(i) === 'picked'" viewBox="0 0 24 24" class="size-6 shrink-0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Vybráno"><path d="m5 13 5 5L20 7" /></svg>
-          <svg v-else-if="optionState(i) === 'correct'" viewBox="0 0 24 24" class="size-6 shrink-0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Správná odpověď"><path d="m5 13 5 5L20 7" /></svg>
-          <svg v-else-if="optionState(i) === 'wrong'" viewBox="0 0 24 24" class="size-6 shrink-0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" role="img" aria-label="Tvoje odpověď, špatně"><path d="M6 6l12 12M18 6 6 18" /></svg>
-        </button>
+        </AnswerButton>
       </li>
     </ul>
 
     <!-- Space is always reserved so nothing jumps when the button appears. -->
     <div class="h-14 shrink-0 short:h-12 land:h-10">
-      <button v-if="revealed" ref="nextButton" type="button" class="h-full w-full rounded-xl bg-sun text-lg font-bold text-deep transition active:scale-[.98]" @click="game.next()">
+      <UiButton v-if="revealed" ref="nextButton" radius="xl" weight="bold" class="h-full w-full text-lg" @click="game.next()">
         {{ (game.session?.current ?? 0) + 1 === (game.session?.questions.length ?? 0) ? 'Zobrazit výsledek' : 'Další otázka' }}
-      </button>
-      <button v-else-if="neighbors" type="button" class="h-full w-full rounded-xl bg-sun text-lg font-bold text-deep transition active:scale-[.98]" @click="confirmNeighbors()">
+      </UiButton>
+      <UiButton v-else-if="neighbors" radius="xl" weight="bold" class="h-full w-full text-lg" @click="confirmNeighbors()">
         Potvrdit
-      </button>
+      </UiButton>
     </div>
     </div>
     <p class="sr-only" aria-live="polite">

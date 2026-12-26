@@ -3,11 +3,12 @@ import { computed, onMounted, useTemplateRef } from 'vue'
 import { CONTINENTS, countriesOn } from '../game/continents'
 import type { Continent } from '../game/types'
 import { useGameStore } from '../stores/game'
-import HomeButton from './HomeButton.vue'
+import HomeButton from '../ui/HomeButton.vue'
+import ScreenHeader from '../ui/ScreenHeader.vue'
 
 defineEmits<{ home: []; start: []; pick: [continent: Continent] }>()
 const game = useGameStore()
-const heading = useTemplateRef('heading')
+const header = useTemplateRef('header')
 
 const continents = computed(() =>
   CONTINENTS.map((continent) => {
@@ -21,22 +22,16 @@ const continents = computed(() =>
 
 onMounted(() => {
   window.scrollTo(0, 0)
-  heading.value?.focus({ preventScroll: true })
+  header.value?.focus({ preventScroll: true })
   continents.value.forEach((continent) => game.prepare('continent', continent.id))
 })
 </script>
 
 <template>
   <main class="screen gap-4 pb-16 land:gap-2 land:pt-[calc(0.5rem+16px)]">
-    <header class="flex items-center gap-3">
-      <button type="button" class="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep-2" aria-label="Zpět" @click="$emit('home')">
-        <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
-      </button>
-      <div class="min-w-0 flex-1">
-        <h1 ref="heading" tabindex="-1" class="text-2xl font-extrabold">Kontinenty</h1>
-        <p class="text-sea">Vyber kontinent</p>
-      </div>
-    </header>
+    <ScreenHeader ref="header" title="Kontinenty" @back="$emit('home')">
+      <p class="text-sea">Vyber kontinent</p>
+    </ScreenHeader>
 
     <ul class="grid gap-3 land:gap-1.5">
       <li v-for="continent in continents" :key="continent.id">

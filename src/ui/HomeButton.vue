@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HomeIcon from './icons/HomeIcon.vue'
+
 defineEmits<{ click: [] }>()
 </script>
 
@@ -10,10 +12,7 @@ defineEmits<{ click: [] }>()
         class="pointer-events-auto mb-[max(1rem,env(safe-area-inset-bottom))] flex min-h-11 items-center gap-1.5 px-1 font-bold text-paper"
         @click="$emit('click')"
       >
-        <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 11.5 12 4.5l8 7" />
-          <path d="M6.5 10.5V19.5h11V10.5" />
-        </svg>
+        <HomeIcon icon-class="size-6" />
         Domů
       </button>
     </div>

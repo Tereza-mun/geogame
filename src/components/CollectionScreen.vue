@@ -4,11 +4,18 @@ import { continentProgress, continentSkillsFor, continentTopicProgress, countrie
 import { CONTINENTS, continentName, countriesOn } from '../game/continents'
 import type { Continent, Country, QuestionType } from '../game/types'
 import { useGameStore } from '../stores/game'
+import ArrowUpIcon from '../ui/icons/ArrowUpIcon.vue'
+import CheckIcon from '../ui/icons/CheckIcon.vue'
+import CloseIcon from '../ui/icons/CloseIcon.vue'
+import EmptyCircleIcon from '../ui/icons/EmptyCircleIcon.vue'
+import IconButton from '../ui/IconButton.vue'
+import ProgressBar from '../ui/ProgressBar.vue'
+import ScreenHeader from '../ui/ScreenHeader.vue'
 
 const props = defineProps<{ theme: CollectionTheme; continent: Continent | null }>()
 defineEmits<{ home: []; pick: [continent: Continent] }>()
 const game = useGameStore()
-const heading = useTemplateRef('heading')
+const header = useTemplateRef('header')
 const sheetHeading = useTemplateRef('sheetHeading')
 
 function timesWord(count: number) {
@@ -87,7 +94,6 @@ const hint = computed(() => {
   return complete.value ? THEME.value[props.theme].complete : THEME.value[props.theme].hint
 })
 const complete = computed(() => totals.value.needed > 0 && totals.value.done === totals.value.needed)
-const share = computed(() => (totals.value.needed ? totals.value.done / totals.value.needed : 0))
 const selected = ref<Country | null>(null)
 const showTop = ref(false)
 let opener: HTMLElement | null = null
@@ -196,7 +202,7 @@ function scrollToTop() {
 
 onMounted(() => {
   window.scrollTo(0, 0)
-  heading.value?.focus({ preventScroll: true })
+  header.value?.focus({ preventScroll: true })
   window.addEventListener('popstate', onPop)
   window.addEventListener('keydown', onKey)
   window.addEventListener('scroll', onScroll, { passive: true })
@@ -209,7 +215,7 @@ watch(
     showTop.value = false
     window.scrollTo(0, 0)
     await nextTick()
-    heading.value?.focus({ preventScroll: true })
+    header.value?.focus({ preventScroll: true })
   },
 )
 onBeforeUnmount(() => {
@@ -229,39 +235,23 @@ watch(selected, async (country) => {
 
 <template>
   <main class="screen gap-4 pb-20">
-    <header class="flex items-center gap-3">
-      <button type="button" class="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep-2" aria-label="Zpět" @click="$emit('home')">
-        <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
-      </button>
-      <div class="min-w-0 flex-1">
-        <h1 ref="heading" tabindex="-1" class="flex items-center gap-2 text-2xl font-extrabold">
-          <span class="min-w-0">{{ title }}</span>
-          <span
-            v-if="complete"
-            class="grid size-6 shrink-0 place-items-center rounded-full bg-[#3dbe74] text-deep"
-            role="img"
-            aria-label="Kompletní"
-          >
-            <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m5 13 5 5L20 7" />
-            </svg>
-          </span>
-        </h1>
-        <template v-if="!complete">
-          <p class="text-sea">{{ totals.done }} ze {{ totals.needed }}</p>
-          <div
-            class="mt-1.5 h-2 overflow-hidden rounded-full bg-deep-2"
-            role="progressbar"
-            :aria-label="title"
-            aria-valuemin="0"
-            :aria-valuemax="totals.needed"
-            :aria-valuenow="totals.done"
-          >
-            <div class="h-full origin-left rounded-full bg-sun transition-transform" :style="{ transform: `scaleX(${share})` }" />
-          </div>
-        </template>
-      </div>
-    </header>
+    <ScreenHeader ref="header" title-class="flex items-center gap-2 text-2xl font-extrabold" @back="$emit('home')">
+      <template #title>
+        <span class="min-w-0">{{ title }}</span>
+        <span
+          v-if="complete"
+          class="grid size-6 shrink-0 place-items-center rounded-full bg-[#3dbe74] text-deep"
+          role="img"
+          aria-label="Kompletní"
+        >
+          <CheckIcon icon-class="size-3.5" :stroke-width="3.5" />
+        </span>
+      </template>
+      <template v-if="!complete">
+        <p class="text-sea">{{ totals.done }} ze {{ totals.needed }}</p>
+        <ProgressBar class="mt-1.5 h-2" :label="title" :value="totals.done" :max="totals.needed" />
+      </template>
+    </ScreenHeader>
 
     <p class="text-sea">{{ hint }}</p>
 
@@ -276,33 +266,17 @@ watch(selected, async (country) => {
           <span class="flex items-baseline justify-between gap-3">
             <span class="flex min-w-0 items-center gap-2 text-lg font-extrabold">
               {{ group.name }}
-              <svg
+              <CheckIcon
                 v-if="group.complete"
-                viewBox="0 0 24 24"
-                class="size-5 shrink-0 text-[#3dbe74]"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+                icon-class="size-5 shrink-0 text-[#3dbe74]"
+                :decorative="false"
                 role="img"
                 aria-label="Kontinent je v kolekci"
-              >
-                <path d="m5 13 5 5L20 7" />
-              </svg>
+              />
             </span>
             <span class="shrink-0 text-sm font-bold tabular-nums text-sea">{{ group.done }}/{{ group.needed }}</span>
           </span>
-          <span
-            class="mt-2 block h-2 overflow-hidden rounded-full bg-deep-2"
-            role="progressbar"
-            :aria-label="group.name"
-            aria-valuemin="0"
-            :aria-valuemax="group.needed"
-            :aria-valuenow="group.done"
-          >
-            <span class="block h-full origin-left rounded-full bg-sun" :style="{ transform: `scaleX(${group.needed ? group.done / group.needed : 0})` }" />
-          </span>
+          <ProgressBar class="mt-2 h-2" :label="group.name" :value="group.done" :max="group.needed" />
         </button>
       </li>
     </ul>
@@ -330,19 +304,7 @@ watch(selected, async (country) => {
           </span>
           <span class="mt-1 block truncate text-sm font-bold" :title="c.name">{{ c.name }}</span>
           <span class="mt-1 flex h-5 items-center justify-center gap-1">
-            <svg
-              v-if="knownInTheme(c)"
-              viewBox="0 0 24 24"
-              class="size-5 shrink-0 text-[#3dbe74]"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.75"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m5 13 5 5L20 7" />
-            </svg>
+            <CheckIcon v-if="knownInTheme(c)" icon-class="size-5 shrink-0 text-[#3dbe74]" />
             <span
               v-else-if="theme === 'continent'"
               class="text-xs font-bold tabular-nums text-sea"
@@ -351,17 +313,7 @@ watch(selected, async (country) => {
               v-else-if="partialCount(c) > 0"
               class="text-xs font-bold tabular-nums text-sea"
             >{{ partialCount(c) }}/{{ game.needed }}</span>
-            <svg
-              v-else
-              viewBox="0 0 24 24"
-              class="size-5 shrink-0 text-sea/45"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.25"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="8" />
-            </svg>
+            <EmptyCircleIcon v-else icon-class="size-5 shrink-0 text-sea/45" />
             <span
               v-if="theme === 'capital' && knownInTheme(c)"
               class="min-w-0 truncate text-xs text-sea"
@@ -385,7 +337,7 @@ watch(selected, async (country) => {
     aria-label="Nahoru"
     @click="scrollToTop"
   >
-    <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+    <ArrowUpIcon icon-class="size-6" />
   </button>
 
   <Teleport to="body">
@@ -417,9 +369,9 @@ watch(selected, async (country) => {
               <p v-else-if="theme === 'neighbors' && knownInTheme(selected)" class="text-sea">{{ neighborNames(selected).join(', ') }}</p>
               <p v-else class="text-sea">{{ knownInTheme(selected) ? 'Poznáno' : 'Ještě neuhodnuto' }}</p>
             </div>
-            <button type="button" class="-mr-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-deep-2" aria-label="Zavřít" @click="closeCountry">
-              <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-            </button>
+            <IconButton label="Zavřít" class="-mr-2 size-11 hover:bg-deep-2" @click="closeCountry">
+              <CloseIcon icon-class="size-6" />
+            </IconButton>
           </div>
 
           <ul v-if="theme === 'continent'" class="mt-4 grid gap-2">
@@ -430,32 +382,20 @@ watch(selected, async (country) => {
               :class="item.known ? 'bg-good/25' : 'bg-deep-2'"
             >
               <span class="font-bold">{{ item.label }}</span>
-              <svg
+              <CheckIcon
                 v-if="item.known"
-                viewBox="0 0 24 24"
-                class="size-7 shrink-0 text-[#3dbe74]"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+                icon-class="size-7 shrink-0 text-[#3dbe74]"
+                :decorative="false"
                 role="img"
                 aria-label="Poznáno"
-              >
-                <path d="m5 13 5 5L20 7" />
-              </svg>
-              <svg
+              />
+              <EmptyCircleIcon
                 v-else
-                viewBox="0 0 24 24"
-                class="size-7 shrink-0 text-sea/45"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.25"
+                icon-class="size-7 shrink-0 text-sea/45"
+                :decorative="false"
                 role="img"
                 aria-label="Ještě neuhodnuto"
-              >
-                <circle cx="12" cy="12" r="8" />
-              </svg>
+              />
             </li>
           </ul>
           <div
@@ -464,32 +404,20 @@ watch(selected, async (country) => {
             :class="knownInTheme(selected) ? 'bg-good/25' : 'bg-deep-2'"
           >
             <span class="font-bold">{{ sheetLabel(theme) }}</span>
-            <svg
+            <CheckIcon
               v-if="knownInTheme(selected)"
-              viewBox="0 0 24 24"
-              class="size-7 shrink-0 text-[#3dbe74]"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.75"
-              stroke-linecap="round"
-              stroke-linejoin="round"
+              icon-class="size-7 shrink-0 text-[#3dbe74]"
+              :decorative="false"
               role="img"
               aria-label="Poznáno"
-            >
-              <path d="m5 13 5 5L20 7" />
-            </svg>
-            <svg
+            />
+            <EmptyCircleIcon
               v-else
-              viewBox="0 0 24 24"
-              class="size-7 shrink-0 text-sea/45"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.25"
+              icon-class="size-7 shrink-0 text-sea/45"
+              :decorative="false"
               role="img"
               aria-label="Ještě neuhodnuto"
-            >
-              <circle cx="12" cy="12" r="8" />
-            </svg>
+            />
           </div>
         </section>
       </div>
