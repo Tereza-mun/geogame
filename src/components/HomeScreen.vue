@@ -157,16 +157,16 @@ const collections = computed(() => [
     needed: game.languages.needed,
   },
   {
-    id: 'continent' as const,
-    title: 'Kontinenty',
-    done: game.continents.done,
-    needed: game.continents.needed,
-  },
-  {
     id: 'neighbors' as const,
     title: 'Sousedé',
     done: game.neighbors.done,
     needed: game.neighbors.needed,
+  },
+  {
+    id: 'continent' as const,
+    title: 'Kontinenty',
+    done: game.continents.done,
+    needed: game.continents.needed,
   },
 ])
 
