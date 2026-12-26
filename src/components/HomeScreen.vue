@@ -113,8 +113,8 @@ const themes: { mode: Mode; title: string; text: string }[] = [
   { mode: 'map', title: 'Státy', text: 'Najdi stát podle mapy' },
   { mode: 'currency', title: 'Měny', text: 'Najdi měnu země' },
   { mode: 'language', title: 'Jazyky', text: 'Najdi jazyk země' },
-  { mode: 'continent', title: 'Podle kontinentu', text: 'Vyber kontinent' },
   { mode: 'neighbors', title: 'Sousední země', text: 'Urči sousední země' },
+  { mode: 'continent', title: 'Podle kontinentu', text: 'Vyber kontinent' },
   { mode: 'mix', title: 'Mix otázek', text: 'Vlajky, města, mapy, měny, jazyky i sousedé' },
 ]
 
