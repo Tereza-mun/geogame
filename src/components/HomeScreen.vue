@@ -271,9 +271,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
               :icon-class="item.id === 'currency' ? 'h-6 w-5 shrink-0 md:h-7 md:w-6 land:h-6 land:w-5' : 'h-6 w-6 shrink-0 md:h-7 md:w-7 land:h-6 land:w-6'"
             />
           </span>
-          <span v-if="item.done !== item.needed" class="flex min-w-0 flex-1 items-baseline gap-px tabular-nums leading-tight">
-            <span class="text-base font-extrabold land:text-sm md:text-lg">{{ item.done }}</span>
-            <span class="text-xs font-bold land:text-[11px] md:text-sm">/{{ item.needed }}</span>
+          <span v-if="item.done !== item.needed" class="flex min-w-0 flex-1 items-center md:items-baseline">
+            <span class="inline-flex flex-col items-center tabular-nums leading-none md:flex-row md:items-baseline md:gap-px md:leading-tight">
+              <span class="text-base font-extrabold land:text-sm md:text-lg">{{ item.done }}</span>
+              <span class="text-[10px] font-bold land:text-[10px] md:text-sm">/{{ item.needed }}</span>
+            </span>
           </span>
           <span v-else class="min-w-0 flex-1" aria-hidden="true" />
           <span
