@@ -10,6 +10,13 @@ describe('match stats', () => {
     expect(winRate(afterTie)).toBe(33)
   })
 
+  it('counts a win only when the homepage player is strictly ahead of everyone else', () => {
+    const won = withMatch(EMPTY_MATCHES, 5, [3, 4, 1])
+    const tied = withMatch(won, 4, [4, 2])
+    const lost = withMatch(tied, 2, [3, 1, 3])
+    expect(lost).toEqual({ wins: 1, played: 3, ties: 1 })
+  })
+
   it('has no win rate before the first match', () => {
     expect(winRate(EMPTY_MATCHES)).toBe(0)
   })

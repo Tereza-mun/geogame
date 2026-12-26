@@ -35,9 +35,9 @@ const topics = [
     text: 'Až budeš mít všech šest kolekcí, můžeš získat odznak a postoupit na úroveň Expert, později pak na úroveň Šampion. Kolekce pak začnou znovu a každou odpověď bude potřeba trefit víckrát.',
   },
   {
-    id: 'duel',
-    title: 'Duel',
-    text: 'Můžeš vyzvat kamaráda. Střídáte se a každý dostane 10 otázek. Odpovědi z duelu se do kolekce nezapisují. Vyhrané duely uvidíš u trofeje vedle svého jména.',
+    id: 'multiplayer',
+    title: 'Multiplayer',
+    text: 'Můžeš hrát ve dvou, ve třech nebo ve čtyřech. Střídáte se. Ve dvou dostane každý 10 otázek, ve třech 7 a ve čtyřech 5. Odpovědi se do kolekce nezapisují. Vyhrané hry uvidíš u trofeje vedle svého jména.',
   },
 ]
 

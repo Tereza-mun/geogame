@@ -32,12 +32,14 @@ export function saveMatchStats(stats: MatchStats) {
   }
 }
 
-/** Records one finished two-player match for the homepage player. */
-export function withMatch(stats: MatchStats, mine: number, theirs: number): MatchStats {
+/** Records one finished multiplayer match for the homepage player. A tie means sharing the best score. */
+export function withMatch(stats: MatchStats, mine: number, theirs: number | number[]): MatchStats {
+  const others = Array.isArray(theirs) ? theirs : [theirs]
+  const best = others.length ? Math.max(...others) : 0
   return {
-    wins: stats.wins + (mine > theirs ? 1 : 0),
+    wins: stats.wins + (mine > best ? 1 : 0),
     played: stats.played + 1,
-    ties: stats.ties + (mine === theirs ? 1 : 0),
+    ties: stats.ties + (mine === best ? 1 : 0),
   }
 }
 

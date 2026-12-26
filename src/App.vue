@@ -14,7 +14,7 @@ import WelcomeScreen from './components/WelcomeScreen.vue'
 import { isCollectionTheme, type CollectionTheme } from './game/collection'
 import { isContinent } from './game/continents'
 import type { Continent, Mode } from './game/types'
-import { clearOpponent, loadOpponent, saveOpponent } from './lib/opponent'
+import { clearOpponents, loadOpponents, saveOpponents } from './lib/opponent'
 import { loadProfile, saveProfile, type Profile } from './lib/profile'
 import type { RoundLength } from './lib/roundLength'
 import { useGameStore } from './stores/game'
@@ -30,7 +30,8 @@ const collectionContinent = ref<Continent | null>(null)
 const pending = ref<{ mode: Mode; continent?: Continent } | null>(null)
 const pickingPlayers = ref(false)
 const pickingOpponent = ref(false)
-const opponent = ref<Profile | null>(loadOpponent())
+const playerCount = ref(2)
+const opponents = ref<Profile[]>(loadOpponents())
 const updateBannerAllowed = computed(() => (!profile.value || (!showCollection.value && !showContinents.value && !pending.value && !game.session)) && !showAbout.value)
 
 const MODES: Mode[] = ['flag', 'capital', 'map', 'currency', 'neighbors', 'continent', 'mix']
@@ -55,21 +56,23 @@ function askPlayers(mode: Mode, continent?: Continent) {
 function start(mode: Mode) {
   askPlayers(mode)
 }
-function choosePlayers(duo: boolean) {
+function choosePlayers(count: number) {
   if (!pending.value || !profile.value) return
-  if (duo) {
+  if (count > 1) {
+    playerCount.value = count
     pickingOpponent.value = true
-    history.pushState({ opponentPick: true, mode: pending.value.mode, continent: pending.value.continent }, '')
+    history.pushState({ opponentPick: true, count, mode: pending.value.mode, continent: pending.value.continent }, '')
     return
   }
   game.setPlayers(profile.value)
   pickingPlayers.value = false
   history.pushState({ lengthPick: true, mode: pending.value.mode, continent: pending.value.continent }, '')
 }
-function startDuo(next: Profile) {
+function startMatch(next: Profile[]) {
   if (!pending.value || !profile.value) return
-  saveOpponent(next)
-  opponent.value = next
+  const saved = [...next, ...opponents.value.slice(next.length)].slice(0, 3)
+  saveOpponents(saved)
+  opponents.value = saved
   game.setPlayers(profile.value, next)
   history.pushState({ playing: true, continent: pending.value.continent, duo: true }, '')
   const { mode, continent } = pending.value
@@ -79,9 +82,9 @@ function startDuo(next: Profile) {
   showContinents.value = false
   game.start(mode, continent)
 }
-function resetOpponent() {
-  clearOpponent()
-  opponent.value = null
+function resetOpponents() {
+  clearOpponents()
+  opponents.value = []
 }
 function startWithLength(length: RoundLength) {
   if (!pending.value) return
@@ -177,6 +180,7 @@ function onPop() {
   aboutIntro.value = Boolean(history.state?.about && history.state?.intro)
   pickingPlayers.value = Boolean(history.state?.playersPick || history.state?.opponentPick)
   pickingOpponent.value = Boolean(history.state?.opponentPick)
+  playerCount.value = history.state?.count === 3 || history.state?.count === 4 ? history.state.count : 2
   const setup = history.state?.playersPick || history.state?.lengthPick || history.state?.opponentPick
   pending.value = setup && isMode(history.state.mode)
     ? {
@@ -208,11 +212,12 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
   />
   <OpponentScreen
     v-else-if="pickingOpponent && pending && !game.session"
-    :saved="opponent"
+    :saved="opponents"
+    :opponents="playerCount - 1"
     @home="goHome"
     @start="goStart"
-    @done="startDuo"
-    @reset="resetOpponent"
+    @done="startMatch"
+    @reset="resetOpponents"
   />
   <LengthScreen
     v-else-if="pending && !pickingPlayers && !game.session"

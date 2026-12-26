@@ -16,8 +16,17 @@ import { loadChampionCelebrated, loadLevel, loadLevelLater, neededFor, nextLevel
 
 const countries: Country[] = data
 const ME = 'me'
-const OPPONENT = 'opponent'
 export const DUO_QUESTIONS = 10
+
+export function questionsPerPlayer(playerCount: number) {
+  if (playerCount >= 4) return 5
+  if (playerCount === 3) return 7
+  return DUO_QUESTIONS
+}
+
+function opponentId(index: number) {
+  return index === 0 ? 'opponent' : `opponent-${index + 1}`
+}
 
 export const useGameStore = defineStore('game', () => {
   const session = shallowRef<Session | null>(null)
@@ -87,11 +96,11 @@ export const useGameStore = defineStore('game', () => {
     return continent ? `continent:${continent}:${count}` : `${mode}:${count}`
   }
 
-  function makeRound(mode: Mode, continent: Continent | undefined, count: number, salt: string) {
+  function makeRound(mode: Mode, continent: Continent | undefined, count: number, salt: string, avoid: readonly string[] = []) {
     const seed = createSeed() + salt
     return {
       seed,
-      questions: createRound(mode, seed, countries, count, continent, recentFor(recent.value, recentKey(mode, continent))),
+      questions: createRound(mode, seed, countries, count, continent, [...recentFor(recent.value, recentKey(mode, continent)), avoid]),
     }
   }
 
@@ -106,14 +115,12 @@ export const useGameStore = defineStore('game', () => {
     return round
   }
 
-  function setPlayers(host: Profile, opponent?: Profile | null) {
-    duo.value = Boolean(opponent)
-    players.value = opponent
-      ? [
-          { id: ME, name: host.name, avatar: host.avatar },
-          { id: OPPONENT, name: opponent.name, avatar: opponent.avatar },
-        ]
-      : [{ id: ME, name: host.name, avatar: host.avatar }]
+  function setPlayers(host: Profile, opponents: Profile[] = []) {
+    duo.value = opponents.length > 0
+    players.value = [
+      { id: ME, name: host.name, avatar: host.avatar },
+      ...opponents.map((opponent, index) => ({ id: opponentId(index), name: opponent.name, avatar: opponent.avatar })),
+    ]
   }
 
   function preloadQuestion(question: Question | undefined) {
@@ -131,27 +138,28 @@ export const useGameStore = defineStore('game', () => {
   }
 
   function start(mode: Mode, continent?: Continent) {
-    const count = duo.value ? DUO_QUESTIONS : length.value
+    const roster = players.value
+    const count = duo.value ? questionsPerPlayer(roster.length) : length.value
     const first = duo.value ? makeRound(mode, continent, count, 'a') : prepare(mode, continent)
     if (!duo.value) prepared.delete(roundId(mode, continent))
-    const second = duo.value
-      ? {
-          seed: createSeed() + 'b',
-          questions: createRound(
-            mode,
-            createSeed() + 'b',
-            countries,
-            count,
-            continent,
-            [...recentFor(recent.value, recentKey(mode, continent)), first.questions.map((question) => question.countryCode)],
-          ),
-        }
-      : null
-    const paired = second ? Math.min(first.questions.length, second.questions.length) : first.questions.length
-    const questions = second
-      ? first.questions.slice(0, paired).flatMap((question, index) => [question, second.questions[index]!])
+    const used = first.questions.map((question) => question.countryCode)
+    const rounds = duo.value
+      ? [
+          first,
+          ...roster.slice(1).map((_, index) => {
+            const round = makeRound(mode, continent, count, String.fromCharCode(98 + index), used)
+            used.push(...round.questions.map((question) => question.countryCode))
+            return round
+          }),
+        ]
+      : [first]
+    const paired = Math.min(...rounds.map((round) => round.questions.length))
+    const questions = duo.value
+      ? Array.from({ length: paired }, (_, index) => rounds.map((round) => round.questions[index]!)).flat()
       : first.questions
-    const owners = second ? questions.map((_, index) => (index % 2 === 0 ? ME : OPPONENT)) : questions.map(() => ME)
+    const owners = duo.value
+      ? Array.from({ length: paired }, () => roster.map((player) => player.id)).flat()
+      : questions.map(() => ME)
     recent.value = rememberRound(
       recent.value,
       recentKey(mode, continent),
@@ -178,7 +186,7 @@ export const useGameStore = defineStore('game', () => {
     const before = session.value
     session.value = submitAnswer(before, currentPlayer.value.id, option)
     if (session.value === before || session.value.phase !== 'reveal') return
-    // Two-player answers stay in the match score and do not fill the collection.
+    // Multiplayer answers stay in the match score and do not fill the collection.
     if (duo.value) return
     const current = session.value.questions[session.value.current]!
     if (!isCorrectAnswer(current, option)) return
@@ -238,7 +246,8 @@ export const useGameStore = defineStore('game', () => {
 
   function recordMatch() {
     if (!session.value) return
-    matches.value = withMatch(matches.value, scoreOf(session.value, ME), scoreOf(session.value, OPPONENT))
+    const others = session.value.players.filter((player) => player.id !== ME).map((player) => scoreOf(session.value!, player.id))
+    matches.value = withMatch(matches.value, scoreOf(session.value, ME), others)
     saveMatchStats(matches.value)
   }
 

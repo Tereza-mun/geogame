@@ -300,7 +300,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
         <div class="flex items-start justify-between gap-3">
           <div>
             <h2 id="match-stats-title" class="text-xl font-extrabold">Tvoje úspěšnost</h2>
-            <p class="mt-1 text-sea">Vyhrané duely: {{ game.matches?.wins ?? 0 }} z {{ game.matches?.played ?? 0 }}.</p>
+            <p class="mt-1 text-sea">Vyhrané hry: {{ game.matches?.wins ?? 0 }} z {{ game.matches?.played ?? 0 }}.</p>
           </div>
           <CloseButton @click="closeStats" />
         </div>
@@ -310,7 +310,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onStatsKey))
             <dd class="text-2xl font-extrabold tabular-nums">{{ game.matches?.wins ?? 0 }}</dd>
           </div>
           <div class="rounded-2xl bg-abyss px-3 py-2">
-            <dt class="text-sm text-sea">Počet duelů</dt>
+            <dt class="text-sm text-sea">Počet her</dt>
             <dd class="text-2xl font-extrabold tabular-nums">{{ game.matches?.played ?? 0 }}</dd>
           </div>
           <div class="rounded-2xl bg-abyss px-3 py-2">
