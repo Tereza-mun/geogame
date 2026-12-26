@@ -17,6 +17,10 @@ defineEmits<{ quit: [] }>()
 const game = useGameStore()
 const heading = useTemplateRef('heading')
 const nextButton = useTemplateRef('nextButton')
+const continueButton = useTemplateRef('continueButton')
+const turnReady = ref(false)
+const turnArmed = ref(false)
+let turnArmTimer = 0
 
 const question = computed(() => game.question)
 const duo = computed(() => game.duo)
@@ -24,6 +28,7 @@ const total = computed(() => (duo.value ? game.playerTurn.total : game.session?.
 const number = computed(() => (duo.value ? game.playerTurn.number : (game.session?.current ?? 0) + 1))
 const playerAvatar = computed(() => (isAvatarId(game.currentPlayer?.avatar) ? game.currentPlayer.avatar : null))
 const revealed = computed(() => game.session?.phase === 'reveal')
+const turnOpen = computed(() => duo.value && !revealed.value && !turnReady.value && Boolean(game.currentPlayer))
 const isCorrect = computed(() => question.value !== null && game.answer !== null && isCorrectAnswer(question.value, game.answer))
 const picked = ref(0)
 const neighbors = computed(() => question.value?.type === 'neighbors')
@@ -79,18 +84,35 @@ function optionState(index: number) {
   return index === game.answer ? 'wrong' : 'dimmed'
 }
 function chooseOption(index: number) {
-  if (revealed.value) return
+  if (revealed.value || turnOpen.value) return
   if (neighbors.value) picked.value ^= 1 << index
   else game.choose(index)
 }
 
 function confirmNeighbors() {
-  if (!neighbors.value || revealed.value) return
+  if (!neighbors.value || revealed.value || turnOpen.value) return
   game.choose(picked.value)
+}
+
+function armTurn() {
+  turnArmed.value = false
+  window.clearTimeout(turnArmTimer)
+  turnArmTimer = window.setTimeout(() => {
+    turnArmed.value = true
+  }, 400)
+}
+
+async function acceptTurn() {
+  if (!turnArmed.value) return
+  turnReady.value = true
+  await nextTick()
+  fitNeighborMap()
+  heading.value?.focus({ preventScroll: true })
 }
 
 function onKey(event: KeyboardEvent) {
   if (event.metaKey || event.ctrlKey || event.altKey) return
+  if (turnOpen.value) return
   const index = ['1', '2', '3', '4'].indexOf(event.key)
   if (index >= 0) chooseOption(index)
   if (neighbors.value && event.key === 'Enter') confirmNeighbors()
@@ -105,14 +127,30 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('resize', fitNeighborMap)
+  window.clearTimeout(turnArmTimer)
   neighborObserver?.disconnect()
 })
 
 watch(revealed, async (now) => {
   await nextTick()
+  if (!now && turnOpen.value) {
+    continueButton.value?.focus({ preventScroll: true })
+    return
+  }
   const target = now ? nextButton.value : heading.value
   target?.focus({ preventScroll: true })
 })
+
+watch(
+  () => game.session?.current,
+  async () => {
+    turnReady.value = false
+    if (duo.value) armTurn()
+    await nextTick()
+    if (turnOpen.value) continueButton.value?.focus({ preventScroll: true })
+  },
+  { immediate: true },
+)
 
 watch(
   () => (question.value ? `${question.value.countryCode}:${question.value.type}` : ''),
@@ -133,6 +171,7 @@ watch(
   <main
     v-if="question"
     class="screen h-dvh gap-3 short:gap-2 land:h-dvh land:pt-[calc(0.5rem+16px)] land:pb-2 md:h-auto"
+    :inert="turnOpen || undefined"
     :class="[
       neighbors && (duo
         ? 'land:grid land:max-w-5xl land:grid-cols-[minmax(0,1.15fr)_minmax(17rem,22rem)] land:grid-rows-[auto_auto_minmax(0,1fr)] land:gap-x-5 land:gap-y-2 land:overflow-hidden'
@@ -271,4 +310,29 @@ watch(
       {{ revealed ? (isCorrect ? 'Správně!' : `Špatně. Správná odpověď: ${correctAnswerText(question)}`) : '' }}
     </p>
   </main>
+
+  <Teleport to="body">
+    <div
+      v-if="turnOpen && game.currentPlayer"
+      class="fixed inset-0 z-50 grid place-items-center bg-deep px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+    >
+      <div class="pointer-events-none absolute inset-0 bg-[url('/world.svg')] bg-cover bg-center opacity-[0.08]" aria-hidden="true" />
+      <IconButton label="Ukončit hru" class="absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 size-11 hover:bg-deep-2" @click="$emit('quit')">
+        <CloseIcon icon-class="size-6" />
+      </IconButton>
+      <section
+        class="w-full max-w-sm rounded-3xl bg-deep-2 px-4 py-5 text-center text-paper"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="turn-title"
+      >
+        <h2 id="turn-title" class="text-lg font-bold text-sea">Na řadě je</h2>
+        <AvatarIcon v-if="playerAvatar" :avatar="playerAvatar" icon-class="mx-auto mt-4 size-20 rounded-full" />
+        <p class="mt-3 truncate text-3xl font-extrabold">{{ game.currentPlayer.name }}</p>
+        <UiButton ref="continueButton" class="mt-5 h-14 w-full text-lg" :disabled="!turnArmed" @click="acceptTurn">
+          Pokračovat
+        </UiButton>
+      </section>
+    </div>
+  </Teleport>
 </template>
